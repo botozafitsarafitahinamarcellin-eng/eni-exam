@@ -1,0 +1,1804 @@
+   @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=Caveat+Brush&family=Caveat:wght@500;700&display=swap');
+
+.liste-presences {
+  gap: 16px;
+}
+
+.lp-entete {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 19px;
+  border: 1px solid #e3ebe6;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #f2f8f4, #f1f4f9 72%);
+}
+
+.lp-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: #e3f4eb;
+  color: #17714a;
+}
+
+.lp-icone svg {
+  width: 21px;
+  height: 21px;
+}
+
+.lp-entete h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.lp-entete p {
+  margin: 5px 0 0;
+  color: #6c7f75;
+  font-size: 11px;
+}
+
+.lp-section {
+  padding: 17px;
+  border: 1px solid #e3ebe6;
+  border-radius: 12px;
+  background: #f1f4f9;
+  box-shadow: 0 3px 12px rgba(31, 138, 87, 0.035);
+}
+
+.lp-outils {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.lp-recherche-icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #718078;
+}
+
+.lp-recherche {
+  height: 40px;
+  border: 1px solid #e3ebe6;
+  border-radius: 8px;
+  background: #fff;
+  color: #293c31;
+  font: inherit;
+  font-size: 11px;
+}
+
+.lp-recherche:focus-within {
+  outline: none;
+  border-color: #238b59;
+}
+
+.lp-recherche {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.lp-recherche input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #293c31;
+  font: inherit;
+  font-size: 11px;
+}
+
+.shell .lp-recherche input:focus {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.lp-export {
+  margin: 0 0 18px;
+  padding: 18px;
+  border: 1px solid #d8deec;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fff 0%, #f5f7fc 100%);
+  box-shadow: 0 3px 12px rgba(29, 54, 39, 0.045);
+}
+
+.lp-export-pdf,
+.lp-export-imprimer {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #c3cce5;
+  border-radius: 9px;
+  background: #eef1fa;
+  color: #465b9a;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.lp-export-zip {
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+}
+
+.lp-export-zip svg,
+.lp-export-pdf svg,
+.lp-export-imprimer svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lp-export-pdf:hover:not(:disabled),
+.lp-export-imprimer:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #8999c8;
+  background: #e2e7f5;
+}
+
+.lp-export-zip:disabled,
+.lp-export-pdf:disabled,
+.lp-export-imprimer:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lp-export-liste-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.app2 .lp-session-selecteur .tb-selecteur-declencheur { min-width: 112px; }
+.app2 .lp-session-menu { width: min(190px, calc(100vw - 24px)); }
+
+.lp-export-filtres-conteneur {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.lp-export-filtres-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 90px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid #e1e9e4;
+  border-radius: 8px;
+  background: #f1f4f9;
+  color: #53665a;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.lp-export-filtres-bouton > svg { width: 16px; height: 16px; }
+.lp-export-filtres-bouton:hover,
+.lp-export-filtres-bouton.actif {
+  border-color: #b9d3c1;
+  background: #edf5ef;
+  color: #176c45;
+}
+.lp-export-filtres-bouton:focus-visible {
+  outline: 2px solid #8494c1;
+  outline-offset: 2px;
+}
+
+.lp-export-filtres-compte {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #176c45;
+  color: #fff;
+  font-size: 9px;
+}
+
+.lp-export-filtres-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 7px);
+  right: 0;
+  display: grid;
+  gap: 11px;
+  width: min(268px, calc(100vw - 24px));
+  max-height: min(72vh, 480px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid #dce5df;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(28, 49, 37, 0.16);
+}
+
+.lp-export-filtres-titre {
+  padding-bottom: 2px;
+  color: #1f382a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lp-export-filtres-menu label {
+  display: grid;
+  gap: 5px;
+  color: #53665a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lp-export-filtres-menu select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  min-width: 0;
+  padding: 0 9px;
+  border: 1px solid #d6dceb;
+  border-radius: 7px;
+  background: #fff;
+  color: #29344e;
+  font: inherit;
+  font-size: 12px;
+}
+
+.lp-export-filtres-menu select:focus {
+  outline: 2px solid rgba(78, 99, 160, 0.18);
+  border-color: #8494c1;
+}
+
+.lp-export-filtres-menu select:disabled {
+  background: #f0f2f7;
+  color: #909c93;
+  cursor: not-allowed;
+}
+
+.lp-export-filtres-menu > button {
+  justify-self: start;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #53699f;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lp-export-liste-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e1e5ef;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  background: #f2f4fa;
+}
+
+.lp-export-liste-entete > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-export-liste-entete strong {
+  color: #34405f;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.lp-export-liste-entete > span,
+.lp-export-liste-entete > div > span {
+  color: #77819b;
+  font-size: 9px;
+}
+
+.lp-export-examens {
+  display: grid;
+  max-height: 270px;
+  overflow-y: auto;
+  border: 1px solid #e1e5ef;
+  border-radius: 0 0 9px 9px;
+  background: #fff;
+}
+
+.lp-export-examen {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 60px;
+  padding: 0 12px;
+  border-bottom: 1px solid #edf0f6;
+  transition: background 120ms ease;
+}
+
+.lp-export-examen:last-child { border-bottom: 0; }
+.lp-export-examen:hover { background: #f6f7fb; }
+.lp-export-examen.selectionne {
+  background: #e3f2e8;
+  box-shadow: inset 4px 0 #198754;
+}
+.lp-export-examen.selectionne .lp-export-date {
+  border-color: #a8d3b6;
+  background: #f5fbf7;
+}
+.lp-export-examen.selectionne .lp-export-examen-infos strong {
+  color: #176c45;
+  font-weight: 750;
+}
+
+.lp-export-examen-selection {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lp-export-examen-selection:focus-visible {
+  outline: 2px solid #8494c1;
+  outline-offset: -2px;
+  border-radius: 5px;
+}
+
+.lp-export-date {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 42px;
+  border: 1px solid #e1e5ef;
+  border-radius: 7px;
+  background: #f4f5fa;
+}
+
+.lp-export-date strong {
+  color: #3d4b70;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.lp-export-date span {
+  color: #77819b;
+  font-size: 8px;
+  text-transform: uppercase;
+}
+
+.lp-export-examen-infos {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-export-examen-infos strong {
+  overflow: hidden;
+  color: #29344e;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-export-examen-infos span,
+.lp-export-vide {
+  color: #737e98;
+  font-size: 10px;
+}
+
+.lp-export-classe {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+
+.lp-export-classe span {
+  padding: 4px 7px;
+  border: 1px solid #e1e5ef;
+  border-radius: 6px;
+  background: #f4f5fa;
+  color: #53607e;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.lp-export-vide {
+  padding: 18px 12px;
+  border: 1px solid #e1e5ef;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+}
+
+html[data-theme="dark"] .lp-export {
+  border-color: #394361;
+  background: linear-gradient(145deg, #222a40 0%, #1c2336 100%);
+}
+html[data-theme="dark"] .lp-recherche {
+  border-color: #394361;
+  background: #222a40;
+  color: #d8def0;
+}
+html[data-theme="dark"] .lp-recherche input { color: #d8def0; }
+html[data-theme="dark"] .lp-recherche-icone { color: #a1abc5; }
+html[data-theme="dark"] .lp-recherche:focus-within { border-color: #8293c2; }
+html[data-theme="dark"] .lp-export-examen-infos strong { color: #dce2f2; }
+html[data-theme="dark"] .lp-export-examen-infos span,
+html[data-theme="dark"] .lp-export-vide { color: #a6afc8; }
+html[data-theme="dark"] .lp-export-pdf,
+html[data-theme="dark"] .lp-export-imprimer {
+  border-color: #53638e;
+  background: #2b3654;
+  color: #c0ccef;
+}
+html[data-theme="dark"] .lp-export-pdf:hover:not(:disabled),
+html[data-theme="dark"] .lp-export-imprimer:hover:not(:disabled) {
+  border-color: #7182b2;
+  background: #354263;
+}
+html[data-theme="dark"] .lp-export-liste-entete,
+html[data-theme="dark"] .lp-export-date {
+  border-color: #3e4967;
+  background: #272f47;
+}
+html[data-theme="dark"] .lp-export-liste-entete strong,
+html[data-theme="dark"] .lp-export-date strong { color: #cbd3e9; }
+html[data-theme="dark"] .lp-export-filtres-bouton {
+  border-color: #394c40;
+  background: #17231b;
+  color: #c2cec6;
+}
+html[data-theme="dark"] .lp-export-filtres-bouton:hover,
+html[data-theme="dark"] .lp-export-filtres-bouton.actif {
+  border-color: #526c59;
+  background: #26382c;
+  color: #b5d2be;
+}
+html[data-theme="dark"] .lp-export-filtres-compte {
+  background: #759880;
+  color: #101b14;
+}
+html[data-theme="dark"] .lp-export-filtres-menu {
+  border-color: #3e4967;
+  background: #222a40;
+}
+html[data-theme="dark"] .lp-export-filtres-titre { color: #d6e7d9; }
+html[data-theme="dark"] .lp-export-filtres-menu label {
+  color: #c0ccef;
+}
+html[data-theme="dark"] .lp-export-filtres-menu select {
+  border-color: #4a5676;
+  background: #1d2539;
+  color: #d8def0;
+}
+html[data-theme="dark"] .lp-export-filtres-menu select:disabled {
+  background: #293149;
+  color: #929bb4;
+}
+html[data-theme="dark"] .lp-export-filtres-menu > button { color: #c0ccef; }
+html[data-theme="dark"] .lp-export-examens,
+html[data-theme="dark"] .lp-export-vide { border-color: #3e4967; background: #222a40; }
+html[data-theme="dark"] .lp-export-examen { border-color: #37415c; }
+html[data-theme="dark"] .lp-export-examen:hover { background: #2a334c; }
+html[data-theme="dark"] .lp-export-examen.selectionne {
+  background: #263d2e;
+  box-shadow: inset 4px 0 #70c58c;
+}
+html[data-theme="dark"] .lp-export-examen.selectionne .lp-export-date {
+  border-color: #486950;
+  background: #20372a;
+}
+html[data-theme="dark"] .lp-export-examen.selectionne .lp-export-examen-infos strong {
+  color: #a8e5bf;
+}
+html[data-theme="dark"] .lp-export-date span,
+html[data-theme="dark"] .lp-export-liste-entete > span,
+html[data-theme="dark"] .lp-export-liste-entete > div > span { color: #a1abc5; }
+html[data-theme="dark"] .lp-export-classe span {
+  border-color: #4a5676;
+  background: #2b344d;
+  color: #c2cbe0;
+}
+
+html[data-theme="dark"] .lp-section {
+  border-color: #304138;
+  background: #19251f;
+  color: #cbd5ce;
+}
+
+html[data-theme="dark"] .lp-export-entete,
+html[data-theme="dark"] .lp-document-entete,
+html[data-theme="dark"] .lp-document-infos,
+html[data-theme="dark"] .lp-etapes-document,
+html[data-theme="dark"] .lp-pied {
+  border-color: #526158;
+}
+
+html[data-theme="dark"] .lp-document {
+  border-color: #405448;
+  background: #202f27;
+  color: #d6e0d9;
+}
+
+html[data-theme="dark"] .lp-document-marque,
+html[data-theme="dark"] .lp-etape-case {
+  border-color: #829187;
+  color: #d6e0d9;
+}
+
+html[data-theme="dark"] .lp-document-titre,
+html[data-theme="dark"] .lp-surtitre,
+html[data-theme="dark"] .lp-document-titre h4,
+html[data-theme="dark"] .lp-document-titre > span:last-child,
+html[data-theme="dark"] .lp-document-numero,
+html[data-theme="dark"] .lp-document-numero strong,
+html[data-theme="dark"] .lp-document-infos > div,
+html[data-theme="dark"] .lp-document-infos > div span,
+html[data-theme="dark"] .lp-etape-document,
+html[data-theme="dark"] .lp-pied,
+html[data-theme="dark"] .lp-note-aide {
+  color: #d0dbd3;
+}
+
+html[data-theme="dark"] .lp-table th,
+html[data-theme="dark"] .lp-table .lp-groupe-entete {
+  border-color: #526158;
+  background: #293a30;
+  color: #d6e0d9;
+}
+
+html[data-theme="dark"] .lp-table td {
+  border-color: #526158;
+  color: #d0dbd3;
+}
+
+html[data-theme="dark"] .lp-table .lp-no,
+html[data-theme="dark"] .lp-table .lp-nom small {
+  color: #c0cdc4;
+}
+
+html[data-theme="dark"] .lp-table .lp-note-input {
+  border-color: #607167;
+  background: #17231b;
+  color: #d6e0d9;
+}
+
+html[data-theme="dark"] .lp-table .lp-note-input:disabled {
+  background: #26352b;
+  color: #aab8af;
+}
+
+html[data-theme="dark"] .lp-bas-page { color: #aab8af; }
+
+.lp-document {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 28px 20px;
+  border: 1px solid #b8b8b8;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 2px 9px rgba(20, 20, 20, 0.08);
+}
+
+.lp-note-aide {
+  margin: 0 0 8px;
+  color: #65706a;
+  font-size: 10px;
+}
+
+.lp-document-entete {
+  position: relative;
+  display: grid;
+  grid-template-columns: 70px 1fr 70px;
+  align-items: center;
+  min-height: 65px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #777;
+  text-align: center;
+}
+
+.lp-document-marque {
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.lp-document-titre {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  color: #333;
+  font-size: 10px;
+}
+
+.lp-surtitre {
+  color: #333;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.lp-document-titre h4 {
+  margin: 0;
+  color: #222;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+}
+
+.lp-document-titre > span:last-child {
+  color: #555;
+  font-size: 10px;
+}
+
+.lp-document-numero {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  color: #555;
+  font-size: 9px;
+}
+
+.lp-document-numero strong {
+  min-width: 35px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #888;
+  color: #222;
+  font-size: 13px;
+  text-align: right;
+}
+
+.lp-document-infos {
+  display: grid;
+  grid-template-columns: 0.9fr 0.9fr 1.4fr;
+  gap: 9px 16px;
+  padding: 12px 2px 10px;
+  border-bottom: 1px solid #888;
+}
+
+.lp-document-infos > div {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  color: #333;
+  font-size: 9px;
+}
+
+.lp-document-infos > div span {
+  flex: none;
+  color: #555;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.lp-document-infos > div strong {
+  overflow: hidden;
+  padding: 0 2px 1px;
+  border-bottom: 1px dotted #999;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-etapes-document {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #888;
+}
+
+.lp-etape-document {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #333;
+  font-size: 9px;
+}
+
+.lp-etape-case {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 17px;
+  border: 1px solid #777;
+  color: #222;
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lp-table-conteneur {
+  margin-top: 11px;
+  overflow-x: auto;
+}
+
+.lp-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.lp-table th {
+  padding: 6px 7px;
+  border: 1px solid #777;
+  background: #fff;
+  color: #222;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  text-align: center;
+}
+
+.shell main table.lp-table thead th:not(:empty):not(:has(.pr-tri))::after {
+  display: none !important;
+  content: none !important;
+}
+
+.lp-table .lp-groupe-entete {
+  height: 22px;
+  background: #f0f0f0;
+}
+
+.lp-table td {
+  height: 28px;
+  padding: 3px 7px;
+  border: 1px solid #aaa;
+  color: #222;
+  font-size: 9px;
+}
+
+.lp-table .lp-no {
+  width: 82px;
+  color: #333;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-table .lp-nom-entete {
+  min-width: 190px;
+  text-align: center;
+}
+
+.lp-table .lp-nom span {
+  display: block;
+  font-weight: 650;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lp-table .lp-nom small {
+  display: block;
+  margin-top: 1px;
+  color: #666;
+  font-size: 8px;
+}
+
+.lp-statut {
+  display: inline-flex;
+  min-width: 64px;
+  justify-content: center;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.lp-statut.present {
+  border-color: #9bd6b2;
+  background: #e8f7ed;
+  color: #176b37;
+}
+
+.lp-statut.absent {
+  border-color: #efb0b0;
+  background: #fdecec;
+  color: #a12d2d;
+}
+
+.lp-statut.attente {
+  border-color: #f0d08a;
+  background: #fff5dc;
+  color: #8a5a00;
+}
+
+.lp-emargement {
+  width: 110px;
+  text-align: center;
+}
+
+.lp-note-cellule {
+  width: 72px;
+  text-align: center;
+}
+
+.lp-note-finale {
+  color: #263d30 !important;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lp-note-finale-entete {
+  min-width: 62px;
+}
+
+.lp-table .lp-note-input {
+  box-sizing: border-box;
+  width: 58px;
+  height: 25px;
+  padding: 2px 3px;
+  border: 1px solid #aaa;
+  border-radius: 0;
+  outline: 0;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-table .lp-note-input:focus {
+  border-color: #333;
+  box-shadow: 0 0 0 1px #777;
+}
+
+.lp-table .lp-note-input:disabled {
+  background: #f1f1f1;
+  color: #777;
+  cursor: not-allowed;
+}
+
+.lp-signature-ligne {
+  display: block;
+  width: 80%;
+  margin: 0 auto;
+  border-bottom: 1px dotted #aaa;
+}
+
+.lp-note-etat {
+  display: block;
+  margin-top: 3px;
+  font-size: 8px;
+  line-height: 1.2;
+}
+.lp-note-etat.saving { color: #555; }
+.lp-note-etat.saved { color: #333; }
+.lp-note-etat.error { color: #9d2222; }
+
+.lp-pied {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid #888;
+  color: #555;
+  font-size: 8px;
+}
+
+.lp-pied-date {
+  font-size: 8px;
+}
+
+.lp-signatures-surveillants {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lp-signature-surveillant {
+  display: flex;
+  min-width: 0;
+  min-height: 78px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #aab3ad;
+  color: #333;
+  break-inside: avoid;
+}
+
+.lp-signature-identite {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lp-signature-identites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.lp-signature-identite strong,
+.lp-signature-identite span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-signature-identite span {
+  flex: none;
+  color: #66736b;
+}
+
+.lp-signature-espace {
+  flex: 1;
+  min-height: 22px;
+  border-bottom: 1px dotted #aaa;
+}
+
+.lp-bas-page {
+  margin-top: 10px;
+  color: #718078;
+  font-size: 10px;
+  text-align: right;
+}
+
+.lp-vide {
+  display: grid;
+  min-height: 95px;
+  place-items: center;
+  padding: 18px;
+  border: 1px dashed #dce5df;
+  border-radius: 9px;
+  color: #7b8981;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .lp-section {
+    padding: 12px;
+  }
+
+  .lp-outils {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .lp-recherche {
+    width: 100%;
+    min-width: 0;
+    flex: none;
+  }
+
+  .lp-export-examen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px 34px;
+    gap: 0 8px;
+    padding: 0 8px;
+  }
+
+  .lp-export-examen-selection {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 5px 8px;
+    padding: 9px 0;
+  }
+
+  .lp-export-date {
+    grid-row: 1 / 3;
+    width: 36px;
+  }
+
+  .lp-export-classe {
+    grid-row: 2;
+    grid-column: 2;
+    gap: 3px;
+  }
+
+  .lp-export-examen-infos {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .lp-export-pdf,
+  .lp-export-imprimer {
+    align-self: center;
+  }
+
+  .lp-export-pdf { grid-column: 2; grid-row: 1 / 3; }
+  .lp-export-imprimer { grid-column: 3; grid-row: 1 / 3; }
+
+  .lp-export-classe span {
+    padding: 4px 5px;
+    font-size: 8px;
+  }
+
+  .lp-export-pdf,
+  .lp-export-imprimer {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lp-export-liste-entete {
+    flex-wrap: wrap;
+    padding: 9px;
+  }
+
+  .lp-export-liste-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .lp-document {
+    padding: 12px;
+  }
+
+  .lp-document-entete {
+    grid-template-columns: 48px 1fr 48px;
+    gap: 6px;
+  }
+
+  .lp-document-marque {
+    width: 40px;
+    height: 40px;
+    font-size: 12px;
+  }
+
+  .lp-document-titre h4 {
+    font-size: 12px;
+  }
+
+  .lp-document-infos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .lp-etapes-document {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-table th,
+  .lp-table td {
+    padding: 5px 4px;
+    white-space: nowrap;
+  }
+
+  .lp-pied {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-signatures-surveillants {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  body:has(.liste-presences) {
+    background: #fff !important;
+  }
+
+  body:has(.liste-presences) .app2 {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  body:has(.liste-presences) .app2 .side,
+  body:has(.liste-presences) .app2 .tb,
+  body:has(.liste-presences) .app2 main > h2,
+  .lp-ne-pas-imprimer {
+    display: none !important;
+  }
+
+  body:has(.liste-presences) .app2 .mainc {
+    display: block !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body:has(.liste-presences) .app2 main {
+    display: block !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .liste-presences,
+  .lp-section,
+  .lp-document {
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+
+  .lp-document {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .lp-table-conteneur {
+    overflow: visible !important;
+  }
+
+  .lp-document-entete {
+    border-bottom: 1px solid #555 !important;
+  }
+
+  .lp-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+
+  .lp-table .lp-nom,
+  .lp-table .lp-nom span,
+  .lp-table .lp-nom small {
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  .lp-table .lp-emargement {
+    text-align: center;
+    white-space: normal !important;
+  }
+
+  .lp-table .lp-statut {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 2px 5px;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .lp-table thead {
+    display: table-header-group;
+  }
+
+  .lp-table tr {
+    break-inside: avoid;
+  }
+
+  .lp-table th {
+    background: #f1f1f1 !important;
+    color: #111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .lp-table .lp-statut {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .lp-table .lp-statut.present {
+    border-color: #9bd6b2 !important;
+    background: #e8f7ed !important;
+    color: #176b37 !important;
+  }
+
+  .lp-table .lp-statut.absent {
+    border-color: #efb0b0 !important;
+    background: #fdecec !important;
+    color: #a12d2d !important;
+  }
+
+  .lp-table .lp-statut.attente {
+    border-color: #f0d08a !important;
+    background: #fff5dc !important;
+    color: #8a5a00 !important;
+  }
+
+  .lp-note-aide,
+  .lp-note-etat,
+  .lp-export {
+    display: none !important;
+  }
+
+  .lp-etape-case,
+  .lp-document-infos,
+  .lp-document-infos > div,
+  .lp-document-infos > div span,
+  .lp-document-infos > div strong,
+  .lp-document-numero,
+  .lp-document-numero strong,
+  .lp-document-titre,
+  .lp-document-titre h4,
+  .lp-document-titre > span:last-child,
+  .lp-surtitre,
+  .lp-pied {
+    color: #111 !important;
+  }
+
+  .lp-table .lp-note-input {
+    width: 100% !important;
+    height: 25px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #111 !important;
+    box-shadow: none !important;
+    appearance: textfield;
+  }
+
+  .lp-document-marque { color: #111 !important; }
+  .lp-table .lp-groupe-entete { background: #f1f1f1 !important; }
+  .lp-signature-surveillant {
+    color: #111 !important;
+    border-color: #777 !important;
+  }
+}
+
+/* ============================================================
+   1) TOUT EN HAUT de ListePresence.css (première ligne) :
+
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap');
+
+   2) TOUT EN BAS de ListePresence.css : coller ce bloc
+      (si vous aviez collé mon bloc précédent "design seulement",
+       supprimez-le et mettez celui-ci à la place).
+   ============================================================ */
+
+/* ---------- Design papier ENI ---------- */
+.lp-document {
+  font-family: 'EB Garamond', 'Times New Roman', Times, serif;
+  color: #000;
+}
+
+/* Titre centré */
+.lp-document-entete {
+  grid-template-columns: 52px minmax(0, 1fr) 40px;
+  min-height: 0;
+  padding-bottom: 6px;
+  border-bottom: 0;
+}
+
+.lp-document-titre {
+  min-width: 0;
+  gap: 6px;
+}
+
+.lp-document-parcours {
+  max-width: 100%;
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
+}
+
+.lp-document-titre .lp-surtitre {
+  color: #000;
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.lp-document-titre h4 {
+  color: #000;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.lp-document-titre > span:last-child {
+  color: #000;
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+.lp-document-numero { color: #000; font-size: 0.7rem; }
+.lp-document-numero strong {
+  min-width: 28px;
+  border-bottom-color: #000;
+  color: #000;
+  font-size: 1rem;
+}
+
+/* Ligne SESSION / matière manuscrite / EPREUVE */
+.lp-haut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 20px;
+  margin-top: 14px;
+}
+
+.lp-haut-gauche {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 26px;
+}
+
+.lp-session {
+  color: #000;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+}
+.lp-session i { font-size: 1.05rem; font-weight: 400; }
+
+.lp-manuscrit {
+  color: #000;
+  font-family: 'Caveat', cursive;
+  font-size: 4rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 0.9;
+}
+
+.lp-epreuve {
+  color: #000;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: right;
+  white-space: nowrap;
+}
+.lp-epreuve span {
+  margin-left: 6px;
+  font-family: 'Caveat', cursive;
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+/* Infos (Classe, Date, Horaire, Présents) en ligne discrète */
+.lp-document-infos {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 14px 2px 4px;
+  border-bottom: 0;
+}
+
+.lp-document-infos > .lp-document-session-salle {
+  display: grid;
+  gap: 6px;
+  color: #000;
+  font-size: 0.85rem;
+}
+.lp-document-session-salle > div,
+.lp-document-epreuve { display: flex; align-items: baseline; gap: 7px; min-width: 0; color: #000; }
+.lp-document-session-salle span,
+.lp-document-epreuve > span { flex: none; color: #000; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.lp-document-session-salle strong { border-bottom: 1px dotted #000; font-size: 0.95rem; font-weight: 600; }
+.lp-document-matiere {
+  overflow: hidden;
+  color: #000;
+  font-family: 'Caveat', cursive;
+  font-size: 3rem;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lp-document-epreuve { justify-content: flex-end; }
+.lp-document-epreuve strong {
+  overflow: hidden;
+  border-bottom: 1px dotted #000;
+  font-family: 'Caveat', cursive;
+  font-size: 2rem;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Étapes : grandes cases avec X manuscrit */
+.lp-etapes-document {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 12px 40px;
+  padding: 14px 0 18px;
+  border-bottom: 0;
+}
+
+.lp-etape-document {
+  gap: 12px;
+  color: #000;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.lp-etape-case {
+  width: 60px;
+  height: 34px;
+  border: 1.5px solid #000;
+  color: #000;
+  font-family: 'Caveat', cursive;
+  font-size: 2rem;
+}
+
+/* Tableau noir et blanc */
+.lp-table-conteneur { margin-top: 0; }
+
+.lp-table { border: 1.5px solid #000; }
+
+.lp-table th {
+  border: 1px solid #000;
+  color: #000;
+  font-size: 0.9rem;
+  letter-spacing: 0.03em;
+}
+
+.lp-table .lp-groupe-entete { background: #fff; }
+
+.lp-table td {
+  height: 44px;
+  border: 1px solid #000;
+  color: #000;
+  font-size: 1rem;
+}
+
+.lp-table .lp-no { color: #000; font-size: 1.1rem; }
+.lp-table .lp-nom span { font-size: 1.15rem; font-weight: 500; }
+.lp-table .lp-nom small { color: #333; font-size: 0.75rem; }
+
+/* Notes en écriture manuscrite */
+.lp-table .lp-note-input {
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font-family: 'Caveat', cursive;
+  font-size: 1.9rem;
+  font-weight: 700;
+}
+.lp-table .lp-note-input:focus { background: #f3f3f3; box-shadow: none; }
+.lp-table .lp-note-input:disabled { background: transparent; color: #000; }
+
+/* Pied */
+.lp-pied { color: #000; font-size: 0.8rem; }
+.lp-pied-date { font-size: 0.8rem; }
+.lp-signature-surveillant { border-color: #000; color: #000; font-size: 0.95rem; }
+
+/* Mobile */
+@media (max-width: 720px) {
+  .lp-haut { grid-template-columns: 1fr; }
+  .lp-epreuve { text-align: left; }
+  .lp-manuscrit { font-size: 3rem; }
+  .lp-document-entete { grid-template-columns: 40px minmax(0, 1fr) 32px; }
+  .lp-document-titre .lp-surtitre { font-size: 1.2rem; }
+  .lp-document-parcours { font-size: 0.95rem; }
+}
+
+/* Impression : garder le noir et blanc du modèle */
+@media print {
+  .lp-document-entete { border-bottom: 0 !important; }
+  .lp-table th,
+  .lp-table .lp-groupe-entete { background: #fff !important; }
+  .lp-session, .lp-manuscrit, .lp-epreuve, .lp-epreuve span { color: #000 !important; }
+}
+
+/* ============================================================
+   1) PREMIERE LIGNE de ListePresence.css :
+
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=Caveat+Brush&family=Caveat:wght@500;700&display=swap');
+
+   2) TOUT EN BAS de ListePresence.css : coller ce bloc.
+      (Supprimez mes blocs précédents "design seulement" / "design final"
+       s'ils sont déjà collés.)
+   ============================================================ */
+
+/* ---------- Papier blanc, police EB Garamond ---------- */
+.lp-document {
+  font-family: 'EB Garamond', 'Times New Roman', Times, serif;
+  color: #000;
+}
+
+/* ---------- Titres centrés ---------- */
+.lp-document .lp-ecole {
+  margin: 4px 0 10px;
+  color: #000;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.lp-document .lp-liste-titre {
+  margin: 0;
+  color: #000;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.lp-document .lp-parcours {
+  margin: 10px 0 0;
+  color: #000;
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.lp-document .lp-parcours u { font-weight: 700; text-underline-offset: 3px; }
+
+.lp-document .lp-annee {
+  margin: 12px 0 0;
+  color: #000;
+  font-size: 17px;
+  font-style: italic;
+  text-align: center;
+}
+
+/* ---------- SESSION / matière manuscrite / EPREUVE ---------- */
+.lp-haut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.lp-haut-gauche {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 30px;
+}
+
+.lp-session {
+  color: #000;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  line-height: 1.6;
+}
+.lp-session i {
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.lp-manuscrit {
+  color: #000;
+  font-family: 'Caveat Brush', 'Caveat', cursive;
+  font-size: 66px;
+  font-weight: 400;
+  line-height: 0.95;
+}
+
+.lp-epreuve {
+  color: #000;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-align: right;
+  white-space: nowrap;
+}
+.lp-epreuve span {
+  margin-left: 10px;
+  font-family: 'Caveat Brush', 'Caveat', cursive;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Cases Correction / Dépouillement / Transcription ---------- */
+.lp-etapes-document {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 12px 54px;
+  padding: 16px 0 22px;
+  border-bottom: 0;
+}
+
+.lp-etape-document {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  color: #000;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.lp-etape-case {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 32px;
+  border: 2px solid #000;
+  color: #000;
+  font-family: 'Caveat Brush', 'Caveat', cursive;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* ---------- Infos conservées (écran seulement) ---------- */
+.lp-info-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: -6px 0 12px;
+  color: #555;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+}
+.lp-info-ligne b { color: #222; font-weight: 600; }
+
+/* ---------- Tableau noir et blanc ---------- */
+.lp-table-conteneur { margin-top: 0; }
+.lp-table { border: 1.5px solid #000; }
+
+.lp-table th {
+  border: 1px solid #000;
+  color: #000;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+.lp-table .lp-groupe-entete { background: #fff; }
+
+.lp-table td {
+  height: 46px;
+  border: 1px solid #000;
+  color: #000;
+  font-size: 16px;
+}
+.lp-table .lp-no { color: #000; font-size: 18px; }
+.lp-table .lp-nom span { font-size: 19px; font-weight: 500; }
+.lp-table .lp-nom small { color: #333; font-size: 12px; }
+
+.lp-table .lp-note-input {
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font-family: 'Caveat Brush', 'Caveat', cursive;
+  font-size: 28px;
+  font-weight: 400;
+}
+.lp-table .lp-note-input:focus { background: #f3f3f3; box-shadow: none; }
+.lp-table .lp-note-input:disabled { background: transparent; color: #000; }
+
+.lp-pied { color: #000; font-size: 12px; }
+.lp-pied-date { font-size: 12px; }
+.lp-signature-surveillant { border-color: #000; color: #000; font-size: 15px; }
+
+/* ---------- Le papier reste blanc en mode sombre ---------- */
+html[data-theme="dark"] .lp-document {
+  border-color: #b8b8b8;
+  background: #fff;
+  color: #000;
+}
+html[data-theme="dark"] .lp-document :is(
+  .lp-ecole, .lp-liste-titre, .lp-parcours, .lp-annee, .lp-session,
+  .lp-manuscrit, .lp-epreuve, .lp-etape-document, .lp-pied, .lp-note-aide
+) { color: #000; }
+html[data-theme="dark"] .lp-document .lp-etape-case { border-color: #000; color: #000; }
+html[data-theme="dark"] .lp-document .lp-table th,
+html[data-theme="dark"] .lp-document .lp-table .lp-groupe-entete {
+  border-color: #000;
+  background: #fff;
+  color: #000;
+}
+html[data-theme="dark"] .lp-document .lp-table td { border-color: #000; color: #000; }
+html[data-theme="dark"] .lp-document .lp-table .lp-no,
+html[data-theme="dark"] .lp-document .lp-table .lp-nom small { color: #000; }
+html[data-theme="dark"] .lp-document .lp-table .lp-note-input,
+html[data-theme="dark"] .lp-document .lp-table .lp-note-input:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #000;
+}
+html[data-theme="dark"] .lp-document .lp-pied { border-color: #888; }
+
+.lp-table-page:not(.premiere) thead {
+  display: none;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 720px) {
+  .lp-document .lp-ecole { font-size: 22px; }
+  .lp-document .lp-liste-titre { font-size: 12px; }
+  .lp-haut { grid-template-columns: 1fr; }
+  .lp-epreuve { text-align: left; }
+  .lp-manuscrit { font-size: 48px; }
+  .lp-etape-case { width: 48px; height: 30px; }
+}
+
+/* ---------- Impression : exactement comme l'image ---------- */
+@media print {
+  .lp-document .lp-ecole,
+  .lp-document .lp-liste-titre,
+  .lp-document .lp-parcours,
+  .lp-document .lp-annee,
+  .lp-session,
+  .lp-manuscrit,
+  .lp-epreuve,
+  .lp-epreuve span,
+  .lp-etape-document,
+  .lp-etape-case { color: #000 !important; }
+  .lp-table th,
+  .lp-table .lp-groupe-entete { background: #fff !important; }
+  .lp-table-page:not(.premiere) {
+    margin-top: 0 !important;
+    break-before: page;
+    page-break-before: always;
+  }
+  .lp-table-page thead { display: table-header-group !important; }
+  .lp-table th,
+  .lp-table td {
+    box-sizing: border-box;
+    min-width: 0 !important;
+  }
+  .lp-table .lp-no,
+  .lp-table .lp-nom-entete,
+  .lp-table .lp-emargement,
+  .lp-table .lp-note-cellule {
+    width: auto !important;
+  }
+  .lp-table .lp-nom-entete { min-width: 0 !important; }
+  .lp-table td {
+    height: 5mm !important;
+    padding: 0.5mm 1mm !important;
+    font-size: 7pt !important;
+    line-height: 1.05 !important;
+  }
+  .lp-table th {
+    padding: 0.6mm 1mm !important;
+    font-size: 7pt !important;
+    line-height: 1.05 !important;
+  }
+  .lp-table .lp-nom span { font-size: 7pt !important; }
+  .lp-table .lp-nom small { font-size: 6pt !important; }
+  .lp-table .lp-no { font-size: 7pt !important; }
+  .lp-table .lp-statut {
+    min-width: 0 !important;
+    padding: 0.3mm 1mm !important;
+    font-size: 6pt !important;
+  }
+  .lp-table .lp-note-input {
+    display: none !important;
+  }
+  .lp-table .lp-note-cellule {
+    background: #fff !important;
+  }
+}

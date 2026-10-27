@@ -31,7 +31,7 @@ async function preparer(body, ignorerId = null) {
   const contexte = await Examen.contexteClasse(classe_id);
   if (!contexte) throw new HttpError(400, "Cette classe n'est pas encore affectée à une salle.");
 
-  if (!(await Examen.matierePourClasse(matiere_id, classe_id))) {
+  if (!(await Examen.matierePourClasse(matiere_id, classe_id, body.session_id))) {
     throw new HttpError(400, "Cette matière n'est pas définie pour le niveau et le parcours de la classe.");
   }
 

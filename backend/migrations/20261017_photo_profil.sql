@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE utilisateurs
+  ADD COLUMN IF NOT EXISTS photo_profil TEXT;
+
+COMMIT;

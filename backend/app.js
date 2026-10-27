@@ -17,6 +17,12 @@ app.use('/api/notes', require('./routes/noteRoutes'));
 app.use('/api/matieres', require('./routes/matiereRoutes'));
 app.use('/api/enseignants', require('./routes/enseignantRoutes'));
 app.use('/api/surveillants', require('./routes/surveillantRoutes'));
+app.use('/api/repartition', require('./routes/repartition'));
+app.use('/api/ref', require('./routes/referentiels'));
+app.use('/api/annees', require('./routes/annees'));
+app.use('/api/planning', require('./routes/planning'));
+app.use('/api/statistiques', require('./routes/statistiques'));
+app.use('/api/suivi', require('./routes/suivi'));
 
 app.get('/', (req, res) => res.json({ message: 'API eni-exam en marche' }));
 

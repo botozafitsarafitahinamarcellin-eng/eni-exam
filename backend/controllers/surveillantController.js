@@ -18,7 +18,10 @@ exports.detail = async (req, res) => {
 
 exports.creer = async (req, res) => {
   requis(req.body, ['nom']);
+  const titre = req.body.titre || 'Mr';
+  if (!['Mr', 'Mme'].includes(titre)) throw new HttpError(400, 'Le titre doit être Monsieur ou Madame.');
   const id = await Surveillant.creer({
+    titre,
     nom: String(req.body.nom).trim(),
     contact: req.body.contact ? String(req.body.contact).trim() : null,
   });
@@ -27,7 +30,10 @@ exports.creer = async (req, res) => {
 
 exports.modifier = async (req, res) => {
   const actuel = await surveillantOu404(req.params.id);
+  const titre = req.body.titre ?? actuel.titre ?? 'Mr';
+  if (!['Mr', 'Mme'].includes(titre)) throw new HttpError(400, 'Le titre doit être Monsieur ou Madame.');
   await Surveillant.modifier(actuel.id, {
+    titre,
     nom: req.body.nom ? String(req.body.nom).trim() : actuel.nom,
     contact: req.body.contact !== undefined ? req.body.contact : actuel.contact,
   });

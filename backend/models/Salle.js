@@ -81,6 +81,22 @@ const Salle = {
     return r.rowCount > 0;
   },
 
+  async niveauDejaAffecte(salleId, classeId, ignorerAffectationId = null) {
+    const r = await pool.query(
+      `SELECT 1
+       FROM affectations a
+       JOIN classes existante ON existante.id = a.classe_id
+       JOIN classes demandee ON demandee.id = $2
+       WHERE a.salle_id = $1
+         AND existante.niveau = demandee.niveau
+         AND existante.id <> demandee.id
+         AND ($3::int IS NULL OR a.id <> $3)
+       LIMIT 1`,
+      [salleId, classeId, ignorerAffectationId]
+    );
+    return r.rowCount > 0;
+  },
+
   async effectifClasse(classeId) {
     const r = await pool.query(
       'SELECT COUNT(*)::int AS n FROM etudiants WHERE classe_id = $1',

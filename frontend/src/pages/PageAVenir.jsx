@@ -1,8 +1,6 @@
-export default function PageAVenir({ titre }) {
-  return (
-    <>
-      <h2>{titre}</h2>
-      <p>Cette page sera construite prochainement.</p>
-    </>
-  );
+import { useLanguage } from '../context/LanguageContext';
+
+export default function PageAVenir({ message = 'Cette page sera construite prochainement.' }) {
+  const { t } = useLanguage();
+  return message ? <div className="panel">{t(message)}</div> : null;
 }

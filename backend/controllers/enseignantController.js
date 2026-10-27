@@ -18,8 +18,8 @@ async function verifierMatieres(ids) {
 function enrichir(e) {
   return {
     ...e,
-    niveaux: [...new Set(e.matieres.map((m) => m.niveau))],
-    parcours: [...new Set(e.matieres.map((m) => m.parcours))],
+    niveaux: [...new Set(e.matieres.flatMap((m) => m.classes.map((c) => c.niveau)))],
+    parcours: [...new Set(e.matieres.flatMap((m) => m.classes.map((c) => c.parcours)))],
   };
 }
 
@@ -40,9 +40,14 @@ exports.detail = async (req, res) => {
 
 exports.creer = async (req, res) => {
   requis(req.body, ['nom']);
+  const titre = req.body.titre || 'Pr';
+  if (!['Pr', 'Dr', 'Mr', 'Mme'].includes(titre)) {
+    throw new HttpError(400, 'Le titre doit être Professeur, Docteur, Monsieur ou Madame.');
+  }
   const matieres = lireMatieres(req.body.matieres) || [];
   await verifierMatieres(matieres);
   const id = await Enseignant.creer({
+    titre,
     nom: String(req.body.nom).trim(),
     contact: req.body.contact ? String(req.body.contact).trim() : null,
     matieres,
@@ -54,7 +59,12 @@ exports.modifier = async (req, res) => {
   const actuel = await enseignantOu404(req.params.id);
   const matieres = lireMatieres(req.body.matieres);
   await verifierMatieres(matieres);
+  const titre = req.body.titre ?? actuel.titre ?? 'Pr';
+  if (!['Pr', 'Dr', 'Mr', 'Mme'].includes(titre)) {
+    throw new HttpError(400, 'Le titre doit être Professeur, Docteur, Monsieur ou Madame.');
+  }
   await Enseignant.modifier(actuel.id, {
+    titre,
     nom: req.body.nom ? String(req.body.nom).trim() : actuel.nom,
     contact: req.body.contact !== undefined ? req.body.contact : actuel.contact,
     matieres,

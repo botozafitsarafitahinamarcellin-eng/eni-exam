@@ -66,7 +66,7 @@ exports.supprimer = async (req, res) => {
 // Enrôlement facial : 3 à 5 descripteurs (128 valeurs) + consentement obligatoire
 exports.enroler = async (req, res) => {
   const e = await chargerOu404(req.params.id);
-  const { descripteurs, consentement } = req.body;
+  const { descripteurs, consentement, photo_faciale: photoFaciale } = req.body;
   if (consentement !== true) {
     throw new HttpError(400, "Le consentement de l'étudiant est obligatoire.");
   }
@@ -77,12 +77,29 @@ exports.enroler = async (req, res) => {
   if (!descripteurs.every(valide)) {
     throw new HttpError(400, 'Descripteur de visage invalide (128 valeurs attendues).');
   }
-  await Etudiant.enregistrerEmpreintes(e.id, descripteurs);
+  if (
+    typeof photoFaciale !== 'string' ||
+    !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photoFaciale) ||
+    photoFaciale.length > 300_000
+  ) {
+    throw new HttpError(400, 'La photo du visage est absente ou invalide.');
+  }
+  await Etudiant.enregistrerEmpreintes(e.id, descripteurs, photoFaciale);
   res.json({ message: 'Enrôlement enregistré.', images: descripteurs.length });
 };
 
 // Empreintes d'une classe, utilisées par la vue en direct pour reconnaître les visages
 exports.empreintes = async (req, res) => {
+  if (req.query.examen_id) {
+    const examenId = entier(req.query.examen_id, 'examen_id');
+    res.json(await Etudiant.empreintesParExamen(examenId));
+    return;
+  }
   const classeId = entier(req.query.classe_id, 'classe_id');
   res.json(await Etudiant.empreintesParClasse(classeId));
+};
+
+exports.photos = async (req, res) => {
+  const anneeId = entier(req.query.annee_id, 'annee_id');
+  res.json(await Etudiant.photosFaciales(anneeId));
 };

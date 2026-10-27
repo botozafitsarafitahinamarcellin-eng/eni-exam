@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
@@ -17,6 +17,17 @@ export function AuthProvider({ children }) {
     return data.utilisateur;
   }
 
+  async function modifierProfil(changements) {
+    const { data } = await api.put('/auth/me', changements);
+    synchroniserUtilisateur(data.utilisateur);
+    return data.utilisateur;
+  }
+
+  const synchroniserUtilisateur = useCallback((profil) => {
+    localStorage.setItem('utilisateur', JSON.stringify(profil));
+    setUtilisateur(profil);
+  }, []);
+
   function deconnexion() {
     localStorage.removeItem('token');
     localStorage.removeItem('utilisateur');
@@ -24,7 +35,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ utilisateur, connexion, deconnexion }}>
+    <AuthContext.Provider value={{ utilisateur, connexion, modifierProfil, synchroniserUtilisateur, deconnexion }}>
       {children}
     </AuthContext.Provider>
   );

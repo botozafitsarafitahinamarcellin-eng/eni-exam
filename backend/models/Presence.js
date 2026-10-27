@@ -1,50 +1,101 @@
 const pool = require('../config/db');
 
-const Presence = {
-  async effectif(classeId) {
-    const r = await pool.query('SELECT COUNT(*)::int AS n FROM etudiants WHERE classe_id = $1', [classeId]);
-    return r.rows[0].n;
-  },
+const ETUDIANTS_ADMIS = `
+  (
+    e.classe_id = $2
+    OR (
+      $3 = 'rattrapage'
+      AND e.classe_id <> $2
+      AND EXISTS (
+        SELECT 1
+        FROM affectations a
+        WHERE a.classe_id = e.classe_id
+          AND a.salle_id = $4
+      )
+    )
+  )`;
 
-  async compterPresents(examenId) {
+const Presence = {
+  async effectif(examen) {
     const r = await pool.query(
-      `SELECT COUNT(*)::int AS n FROM presences
-       WHERE examen_id = $1 AND type_epreuve = 'normale' AND present`,
-      [examenId]
+      `SELECT COUNT(*)::int AS n
+       FROM etudiants e
+       WHERE e.classe_id = $1
+          OR (
+            $2 = 'rattrapage'
+            AND e.classe_id <> $1
+            AND EXISTS (
+              SELECT 1 FROM affectations a
+              WHERE a.classe_id = e.classe_id AND a.salle_id = $3
+            )
+          )`,
+      [examen.classe_id, examen.type_session, examen.salle_id]
     );
     return r.rows[0].n;
   },
 
-  async etudiantDeClasse(etudiantId, classeId) {
+  async compterPresents(examen) {
     const r = await pool.query(
-      'SELECT id, nom, matricule FROM etudiants WHERE id = $1 AND classe_id = $2',
-      [etudiantId, classeId]
+      `SELECT COUNT(*)::int AS n
+       FROM presences p
+       JOIN etudiants e ON e.id = p.etudiant_id
+       WHERE p.examen_id = $1 AND p.type_epreuve = 'normale' AND p.present
+         AND ${ETUDIANTS_ADMIS}`,
+      [examen.id, examen.classe_id, examen.type_session, examen.salle_id]
+    );
+    return r.rows[0].n;
+  },
+
+  async etudiantAdmis(etudiantId, examen) {
+    const r = await pool.query(
+      `SELECT e.id, e.nom, e.matricule, e.classe_id,
+              c.niveau, c.parcours, c.groupe
+       FROM etudiants e
+       JOIN classes c ON c.id = e.classe_id
+       WHERE e.id = $1 AND (
+         e.classe_id = $2
+         OR (
+           $3 = 'rattrapage'
+           AND e.classe_id <> $2
+           AND EXISTS (
+             SELECT 1 FROM affectations a
+             WHERE a.classe_id = e.classe_id AND a.salle_id = $4
+           )
+         )
+       )`,
+      [etudiantId, examen.classe_id, examen.type_session, examen.salle_id]
     );
     return r.rows[0];
   },
 
-  async liste(examenId, classeId) {
+  async liste(examen) {
     const r = await pool.query(
-      `SELECT e.id AS etudiant_id, e.matricule, e.nom,
+      `SELECT e.id AS etudiant_id, e.matricule, e.nom, e.classe_id,
+              c.niveau, c.parcours, c.groupe,
               COALESCE(p.present, FALSE) AS present, p.methode, p.heure_arrivee
        FROM etudiants e
+       JOIN classes c ON c.id = e.classe_id
        LEFT JOIN presences p ON p.etudiant_id = e.id AND p.examen_id = $1 AND p.type_epreuve = 'normale'
-       WHERE e.classe_id = $2
-       ORDER BY e.nom`,
-      [examenId, classeId]
+       WHERE ${ETUDIANTS_ADMIS}
+       ORDER BY CASE WHEN e.classe_id = $2 THEN 0 ELSE 1 END,
+                c.niveau, c.parcours, c.groupe, e.nom`,
+      [examen.id, examen.classe_id, examen.type_session, examen.salle_id]
     );
     return r.rows;
   },
 
-  async derniers(examenId, n) {
+  async derniers(examen, n) {
     const r = await pool.query(
-      `SELECT e.id AS etudiant_id, e.matricule, e.nom, p.methode, p.heure_arrivee
+      `SELECT e.id AS etudiant_id, e.matricule, e.nom, e.classe_id,
+              c.niveau, c.parcours, c.groupe, p.methode, p.heure_arrivee
        FROM presences p
        JOIN etudiants e ON e.id = p.etudiant_id
+       JOIN classes c ON c.id = e.classe_id
        WHERE p.examen_id = $1 AND p.type_epreuve = 'normale' AND p.present
+         AND ${ETUDIANTS_ADMIS}
        ORDER BY p.heure_arrivee DESC NULLS LAST
-       LIMIT $2`,
-      [examenId, n]
+       LIMIT $5`,
+      [examen.id, examen.classe_id, examen.type_session, examen.salle_id, n]
     );
     return r.rows;
   },

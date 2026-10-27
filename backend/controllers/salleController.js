@@ -92,6 +92,9 @@ exports.creerAffectation = async (req, res) => {
   if (await Salle.affectationDeClasse(classeId)) {
     throw new HttpError(409, 'Cette classe est déjà affectée à une salle.');
   }
+  if (await Salle.niveauDejaAffecte(salleId, classeId)) {
+    throw new HttpError(409, 'Une classe du même niveau est déjà affectée à cette salle. Chaque groupe doit avoir une salle différente.');
+  }
   await verifierCapacite(salle, classeId);
 
   const id = await Salle.creerAffectation({ salle_id: salleId, classe_id: classeId, surveillants });
@@ -113,6 +116,9 @@ exports.modifierAffectation = async (req, res) => {
 
   const salle = await Salle.trouver(salleId);
   if (!salle) throw new HttpError(404, 'Salle introuvable.');
+  if (salleId !== actuelle.salle_id && await Salle.niveauDejaAffecte(salleId, actuelle.classe_id, id)) {
+    throw new HttpError(409, 'Une classe du même niveau est déjà affectée à cette salle. Chaque groupe doit avoir une salle différente.');
+  }
   await verifierCapacite(salle, actuelle.classe_id);
 
   await Salle.modifierAffectation(id, { salle_id: salleId, surveillants });

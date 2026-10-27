@@ -1,17 +1,30 @@
 const pool = require('../config/db');
 
 const BASE = `
-  SELECT s.id, s.nom, s.contact,
+  SELECT s.id, s.titre, s.nom, s.contact,
          (SELECT COUNT(*)::int FROM affectation_surveillants x WHERE x.surveillant_id = s.id) AS nb_affectations
   FROM surveillants s`;
 
 const Surveillant = {
-  async lister({ recherche } = {}) {
-    if (recherche) {
-      const r = await pool.query(`${BASE} WHERE s.nom ILIKE $1 ORDER BY s.nom`, [`%${recherche}%`]);
-      return r.rows;
-    }
-    const r = await pool.query(`${BASE} ORDER BY s.nom`);
+  async lister({ recherche, annee_id } = {}) {
+    const valeurs = [];
+    const filtreAnnee = annee_id
+      ? (valeurs.push(annee_id), ` AND c.annee_id = $${valeurs.length}`)
+      : '';
+    const filtreRecherche = recherche
+      ? (valeurs.push(`%${recherche}%`), ` WHERE s.nom ILIKE $${valeurs.length}`)
+      : '';
+    const r = await pool.query(
+      `SELECT s.id, s.titre, s.nom, s.contact,
+              (SELECT COUNT(*)::int
+               FROM affectation_surveillants x
+               JOIN affectations a ON a.id = x.affectation_id
+               JOIN classes c ON c.id = a.classe_id
+               WHERE x.surveillant_id = s.id${filtreAnnee}) AS nb_affectations
+       FROM surveillants s${filtreRecherche}
+       ORDER BY s.nom`,
+      valeurs
+    );
     return r.rows;
   },
 
@@ -20,16 +33,16 @@ const Surveillant = {
     return r.rows[0];
   },
 
-  async creer({ nom, contact }) {
+  async creer({ titre, nom, contact }) {
     const r = await pool.query(
-      'INSERT INTO surveillants (nom, contact) VALUES ($1, $2) RETURNING id',
-      [nom, contact]
+      'INSERT INTO surveillants (titre, nom, contact) VALUES ($1, $2, $3) RETURNING id',
+      [titre, nom, contact]
     );
     return r.rows[0].id;
   },
 
-  async modifier(id, { nom, contact }) {
-    await pool.query('UPDATE surveillants SET nom = $1, contact = $2 WHERE id = $3', [nom, contact, id]);
+  async modifier(id, { titre, nom, contact }) {
+    await pool.query('UPDATE surveillants SET titre = $1, nom = $2, contact = $3 WHERE id = $4', [titre, nom, contact, id]);
   },
 
   // Un surveillant est « utilisé » s'il est affecté à une classe ou a signé une décharge

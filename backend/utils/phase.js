@@ -7,6 +7,6 @@ module.exports = function phase(examen, maintenant = new Date()) {
   const cloture = new Date(fin.getTime() + MINUTES_CLOTURE * 60000);
   if (maintenant < debut) return 'a_venir';
   if (maintenant <= fin) return 'en_cours';
-  if (maintenant <= cloture) return 'cloture';
+  if (maintenant < cloture) return 'cloture';
   return 'terminee';
 };

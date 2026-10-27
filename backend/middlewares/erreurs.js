@@ -20,6 +20,11 @@ exports.gestionnaire = (err, req, res, next) => {
     if (err.details) corps.details = err.details;
     return res.status(err.status).json(corps);
   }
+  if (err.constraint === 'decharges_immutables') {
+    return res.status(409).json({
+      erreur: 'Les décharges sont conservées et ne peuvent pas être supprimées.',
+    });
+  }
   const pg = CODES_PG[err.code];
   if (pg) return res.status(pg[0]).json({ erreur: pg[1] });
   console.error(err);

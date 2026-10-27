@@ -15,7 +15,8 @@ api.interceptors.response.use(
   (erreur) => {
     const estConnexion = erreur.config?.url?.includes('/auth/login');
     if (erreur.response?.status === 401 && !estConnexion) {
-      localStorage.clear();
+      localStorage.removeItem('token');
+      localStorage.removeItem('utilisateur');
       window.location.href = '/';
     }
     return Promise.reject(erreur);
