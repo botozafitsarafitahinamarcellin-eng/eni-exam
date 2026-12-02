@@ -9,6 +9,7 @@ import Notification from '../components/Notification';
 import {
   libelleParcours,
   libelleParcoursNiveau,
+  estParcoursL1Commun,
   formaterMatricule,
   NIVEAUX,
   PARCOURS_PAR_NIVEAU,
@@ -60,10 +61,8 @@ function emplacementsSignatures(examen, examensSession) {
       && autre.heure_debut === examen.heure_debut
       && autre.heure_fin === examen.heure_fin
       && autre.niveau === examen.niveau
-      && (examen.niveau === 'L1'
-        ? ['PRO', 'IG', 'ISII', 'PRO/ISII', 'PRO/ISSI'].includes(
-          String(autre.parcours).toUpperCase()
-        )
+      && (examen.niveau === 'L1' && estParcoursL1Commun(examen.parcours)
+        ? estParcoursL1Commun(autre.parcours)
         : autre.parcours === examen.parcours))
     .sort((a, b) => String(a.salle || '').localeCompare(String(b.salle || ''), 'fr', {
       numeric: true,
@@ -190,7 +189,7 @@ function pdfListe(examen, presence, feuille, anneeLibelle, locale, t, signatures
     pdf.setFontSize(10);
     pdf.text(t('ÉCOLE NATIONALE D’INFORMATIQUE'), marge + largeur / 2, y + 3, { align: 'center' });
     pdf.setFontSize(12);
-    pdf.text(t('LISTE DES ÉTUDIANTS'), marge + largeur / 2, y + 9, { align: 'center' });
+    pdf.text(t('LISTE DE NOTES ET D’ÉMARGEMENT'), marge + largeur / 2, y + 9, { align: 'center' });
     pdf.setFont('times', 'normal');
     pdf.setFontSize(8);
     pdf.text(`${t('Parcours').toLocaleUpperCase(locale)} : ${libelleClasseExamen(examen)}`, marge + largeur / 2, y + 14, { align: 'center' });
@@ -211,29 +210,30 @@ function pdfListe(examen, presence, feuille, anneeLibelle, locale, t, signatures
     const libelleSession = `${t(examen.type_session === 'rattrapage' ? 'Rattrapage' : 'Normale')} ${examen.semestre || ''}`;
     const xEpreuve = marge + largeur * 0.72;
     pdf.setFont('times', 'bold');
-    pdf.setFontSize(8);
+    pdf.setFontSize(6.5);
     pdf.text(t('SESSION'), marge, y + 3.5);
     pdf.text(libelleSession, marge + 24, y + 3.5);
     pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6.5);
     pdf.text(`${t('Salle')} N°`, marge, y + 10);
     pdf.setFont('helvetica', 'normal');
     pdf.text(String(examen.salle || '—'), marge + 24, y + 10);
     pdf.setFont('times', 'italic');
-    pdf.setFontSize(20);
+    pdf.setFontSize(19);
     pdf.text(String(examen.matiere || '—'), marge + largeur / 2, y + 8, {
       align: 'center',
-      maxWidth: largeur * 0.4,
+      maxWidth: largeur * 0.42,
     });
     pdf.setFont('times', 'bold');
-    pdf.setFontSize(8);
+    pdf.setFontSize(6.5);
     pdf.text(`${t('Épreuve')} :`, xEpreuve, y + 6.5);
     pdf.setFont('times', 'italic');
-    pdf.setFontSize(10);
+    pdf.setFontSize(9);
     pdf.text(
       String(examen.matiere || '—'),
-      xEpreuve + 24 + (marge + largeur - xEpreuve - 24) / 2,
+      xEpreuve + 22 + (marge + largeur - xEpreuve - 22) / 2,
       y + 6.5,
-      { align: 'center', maxWidth: marge + largeur - xEpreuve - 24 }
+      { align: 'center', maxWidth: marge + largeur - xEpreuve - 22 }
     );
     pdf.setDrawColor(45, 45, 45);
     pdf.setLineWidth(0.25);

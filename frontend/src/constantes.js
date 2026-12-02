@@ -16,17 +16,26 @@ export const formaterMatricule = (matricule, parcours) => {
   return estISII && numero && !/\s+H-F$/i.test(numero) ? `${numero} H-F` : numero;
 };
 export const libelleParcoursNiveau = (niveau, parcours) => (
-  niveau === 'L1' ? 'PRO/ISSI' : libelleParcours(parcours)
+  niveau === 'L1' && estParcoursL1Commun(parcours)
+    ? 'PRO/ISSI'
+    : libelleParcours(parcours)
 );
 export const formaterParcours = (texte) => String(texte ?? '')
   .replace(/\b(IG|GB|SR|PRO|Pro)\b/g, (code) => libelleParcours(code));
 
 export const PARCOURS_PAR_NIVEAU = {
-  L1: ['PRO', 'IG'],
-  L2: ['GB', 'SR', 'IG'],
-  L3: ['GB', 'SR', 'IG'],
+  L1: ['PRO', 'IG', 'MDI'],
+  L2: ['GB', 'SR', 'IG', 'MDI'],
+  L3: ['GB', 'SR', 'IG', 'MDI'],
   M1: ['SR', 'GB', 'IG', 'OCC', 'GID'],
   M2: ['SR', 'GB', 'IG', 'OCC', 'GID'],
+};
+
+export const PARCOURS_L1_COMMUNS = ['PRO', 'IG'];
+export const estParcoursL1Commun = (parcours) => {
+  const code = String(parcours || '').toUpperCase();
+  return PARCOURS_L1_COMMUNS.includes(code === 'ISII' ? 'IG' : code)
+    || ['PRO/ISSI', 'PRO/ISII'].includes(code);
 };
 
 // tous les parcours possibles (utilisé quand aucun niveau n'est choisi dans les filtres)
@@ -49,20 +58,11 @@ export const optionsParcoursFiltre = (valeurs) =>
   (valeurs.niveau ? PARCOURS_PAR_NIVEAU[valeurs.niveau] : TOUS_PARCOURS)
     .map((p) => ({ valeur: p, label: libelleParcours(p) }));
 
-const optionsParcoursEtudiantsL1 = [
-  { valeur: 'PRO', label: 'PRO' },
-  { valeur: 'IG', label: 'ISII' },
-];
-
 export const optionsParcoursEtudiant = (valeurs) =>
-  valeurs.niveau === 'L1'
-    ? optionsParcoursEtudiantsL1
-    : optionsParcours(valeurs);
+  optionsParcours(valeurs);
 
 export const optionsParcoursFiltreEtudiants = (valeurs) =>
-  valeurs.niveau === 'L1'
-    ? optionsParcoursEtudiantsL1
-    : optionsParcoursFiltre(valeurs);
+  optionsParcoursFiltre(valeurs);
 
 // Une couleur par niveau (dans une salle, chaque classe a un niveau différent : les couleurs ne se mélangent pas)
 export const COULEURS_NIVEAU = {

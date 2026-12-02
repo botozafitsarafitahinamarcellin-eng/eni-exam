@@ -6,6 +6,7 @@ FROM matieres m
 JOIN classes c
   ON c.annee_id = m.annee_id
  AND c.niveau = 'L1'
+ AND c.parcours IN ('PRO', 'IG', 'ISII')
 WHERE m.niveau = 'L1'
 ON CONFLICT DO NOTHING;
 

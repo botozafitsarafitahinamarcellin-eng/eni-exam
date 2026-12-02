@@ -1,7 +1,7 @@
 const Matiere = require('../models/Matiere');
 const HttpError = require('../utils/HttpError');
 const { entier, requis } = require('../utils/valider');
-const { MODES } = require('../utils/constantes');
+const { MODES, estParcoursL1Commun } = require('../utils/constantes');
 
 const SEMESTRES_PAR_NIVEAU = { L1: [1, 2], L2: [3, 4], L3: [5, 6], M1: [7, 8], M2: [9, 10] };
 
@@ -22,9 +22,14 @@ async function classesOuErreur(ids) {
 }
 
 async function partagerMatiereL1(classes) {
-  if (!classes.some((classe) => classe.niveau === 'L1')) return classes;
+  const selectionneParcoursCommun = classes.some((classe) =>
+    classe.niveau === 'L1' && estParcoursL1Commun(classe.parcours));
+  if (!selectionneParcoursCommun) return classes;
   const classesL1 = await Matiere.classesParAnneeEtNiveau(classes[0].annee_id, 'L1');
-  return [...new Map([...classes, ...classesL1].map((classe) => [classe.id, classe])).values()];
+  const parcoursCommuns = classesL1.filter((classe) => estParcoursL1Commun(classe.parcours));
+  const autresClasses = classes.filter((classe) =>
+    classe.niveau !== 'L1' || !estParcoursL1Commun(classe.parcours));
+  return [...new Map([...autresClasses, ...parcoursCommuns].map((classe) => [classe.id, classe])).values()];
 }
 
 function verifierChamps({ mode_evaluation, semestre }, classes) {
@@ -91,12 +96,6 @@ exports.modifier = async (req, res) => {
   };
   if (!donnees.intitule) throw new HttpError(400, 'L’intitulé est obligatoire.');
 
-  const anciennes = [...(actuelle.classes_ids || [])].map(Number).sort((a, b) => a - b);
-  const nouvelles = [...donnees.classes].sort((a, b) => a - b);
-  const affectationChangee = JSON.stringify(anciennes) !== JSON.stringify(nouvelles);
-  if ((affectationChangee || donnees.semestre !== actuelle.semestre) && (await Matiere.nombreExamens(actuelle.id)) > 0) {
-    throw new HttpError(409, 'Les classes et la session ne peuvent plus changer après la planification d’examens.');
-  }
   await Matiere.modifier(actuelle.id, donnees);
   res.json(await Matiere.trouver(actuelle.id));
 };

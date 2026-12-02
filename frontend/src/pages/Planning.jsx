@@ -6,7 +6,7 @@ import { useAnnee } from '../context/AnneeContext';
 import { useLanguage } from '../context/LanguageContext';
 import Notification from '../components/Notification';
 import ConfirmationDialog from '../components/ConfirmationDialog';
-import { libelleParcours, libelleParcoursNiveau } from '../constantes';
+import { estParcoursL1Commun, libelleParcours, libelleParcoursNiveau } from '../constantes';
 import usePersistedState from '../usePersistedState';
 import usePageSearch from '../usePageSearch';
 import '../components/PageReferentiel.css';
@@ -1592,12 +1592,14 @@ export default function Planning() {
               const toutesSelectionnees = disponibles.length > 0 && disponibles.every((c) => selectionnees.includes(c.id));
               const totalAilleurs = nombreClassesSelectionnees - selectionnees.length;
               const optionsClasses = [];
-              const classesL1 = inf.classes.filter((classe) => classe.niveau === 'L1');
+              const classesL1 = inf.classes.filter((classe) =>
+                classe.niveau === 'L1' && estParcoursL1Commun(classe.parcours));
               if (classesL1.length) {
                 optionsClasses.push({ cle: 'L1', libelle: 'L1 PRO/ISSI', classes: classesL1 });
               }
               const autresClasses = new Map();
-              inf.classes.filter((classe) => classe.niveau !== 'L1').forEach((classe) => {
+              inf.classes.filter((classe) =>
+                classe.niveau !== 'L1' || !estParcoursL1Commun(classe.parcours)).forEach((classe) => {
                 const parcours = libelleParcours(classe.parcours);
                 const cle = `${classe.niveau}|${parcours.toUpperCase()}`;
                 if (!autresClasses.has(cle)) {

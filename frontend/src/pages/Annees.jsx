@@ -137,7 +137,12 @@ export default function Annees() {
       setOuvert(false);
       setValeurs(VIDE);
       setAnneeEnModification(null);
-      setMessage({ type: 'ok', texte: t(anneeEnModification ? 'Année modifiée.' : 'Année créée avec ses 4 sessions.') });
+      const message = anneeEnModification
+        ? 'Année modifiée.'
+        : data.reprise
+          ? 'Année créée avec ses 4 sessions et les référentiels de l’année précédente.'
+          : 'Année créée avec ses 4 sessions.';
+      setMessage({ type: 'ok', texte: t(message) });
     } catch (err) {
       erreur(err);
     } finally {
@@ -153,7 +158,9 @@ export default function Annees() {
     if (!anneeASupprimer) return;
     setMessage(null);
     try {
-      await api.delete(`/annees/${anneeASupprimer.id}`);
+      await api.delete(`/annees/${anneeASupprimer.id}`, {
+        data: { supprimer_donnees: true },
+      });
       await recharger();
       setMessage({ type: 'ok', texte: t('Année supprimée.') });
     } catch (err) {
@@ -258,7 +265,7 @@ export default function Annees() {
       {anneeASupprimer && (
         <ConfirmationDialog
           title={t('Supprimer cette année ?')}
-          message={`${t('L’année')} ${anneeASupprimer.libelle} ${t('et ses sessions seront supprimées.')}`}
+          message={`${t('L’année')} ${anneeASupprimer.libelle} ${t('et toutes ses données seront supprimées : examens, présences, notes, décharges, étudiants, matières, enseignants et surveillants.')}`}
           onCancel={() => setAnneeASupprimer(null)}
           onConfirm={confirmerSuppression}
         />

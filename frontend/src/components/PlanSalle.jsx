@@ -800,34 +800,44 @@ export default function PlanSalle() {
       const largeurUtile = largeur - marge * 2;
       const espace = 1.5;
       const couleurs = [
-        [230, 241, 233],
-        [231, 238, 250],
-        [251, 239, 221],
-        [244, 231, 243],
+        [245, 245, 245],
+        [235, 235, 235],
+        [250, 250, 250],
+        [240, 240, 240],
       ];
-      const classeIndex = new Map(plan.classes.map((c, index) => [c.id, index % couleurs.length]));
       const classeParIdPdf = new Map(plan.classes.map((classe) => [classe.id, classe]));
       const positionPortePdf = positionPorte(plan.salle);
 
-      function dessinerPorte(left, top, width, height) {
+      function dessinerPorte(left, top, width, height, cote) {
         const x = left;
         const y = top;
         const verticale = height >= width;
-        const charniereX = verticale ? x + width * 0.2 : x + width * 0.5;
-        const charniereY = verticale ? y + height * 0.5 : y + height * 0.2;
-        const rayon = Math.min(width, height) * 0.42;
-        pdf.setDrawColor(135, 148, 140);
-        pdf.setFillColor(238, 244, 239);
-        pdf.roundedRect(x, y, width, height, 1.2, 1.2, 'FD');
-        pdf.setDrawColor(135, 148, 140);
-        if (verticale) {
-          pdf.line(charniereX, y + height * 0.15, charniereX, y + height * 0.85);
-        } else {
-          pdf.line(x + width * 0.15, charniereY, x + width * 0.85, charniereY);
-        }
+        const centreX = x + width / 2;
+        const centreY = y + height / 2;
+        const rayon = (verticale ? height : width) * 0.42;
+        const interieur = cote === 'gauche' || cote === 'haut' ? 1 : -1;
+        const charniereX = verticale ? centreX + interieur * width * 0.35 : centreX;
+        const charniereY = verticale ? centreY : centreY + interieur * height * 0.35;
+
+        pdf.setDrawColor(30, 30, 30);
+        pdf.setLineWidth(0.35);
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(x, y, width, height, 0.6, 0.6, 'FD');
+        pdf.setLineWidth(0.3);
+        pdf.line(
+          charniereX,
+          charniereY,
+          charniereX + (verticale ? interieur * rayon : 0),
+          charniereY + (verticale ? 0 : interieur * rayon)
+        );
+
+        const angleDebut = verticale
+          ? (cote === 'gauche' ? -90 : 90)
+          : (cote === 'haut' ? 180 : 0);
+        const angleSens = verticale ? 1 : -1;
         let precedent = null;
         for (let i = 0; i <= 12; i++) {
-          const angle = (Math.PI / 2) * (i / 12);
+          const angle = ((angleDebut + angleSens * 90 * (i / 12)) * Math.PI) / 180;
           const point = {
             x: charniereX + rayon * Math.cos(angle),
             y: charniereY + rayon * Math.sin(angle),
@@ -835,75 +845,142 @@ export default function PlanSalle() {
           if (precedent) pdf.line(precedent.x, precedent.y, point.x, point.y);
           precedent = point;
         }
-        pdf.setFillColor(255, 255, 255);
-        pdf.circle(charniereX, charniereY, 0.6, 'F');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(5.5);
+        pdf.setTextColor(0, 0, 0);
+        if (cote === 'gauche') {
+          pdf.text(t('Porte'), x - 2, charniereY + 1.8, { align: 'right' });
+        } else if (cote === 'droite') {
+          pdf.text(t('Porte'), x + width + 2, charniereY + 1.8);
+        } else if (cote === 'haut') {
+          pdf.text(t('Porte'), centreX, y - 2, { align: 'center' });
+        } else {
+          pdf.text(t('Porte'), centreX, y + height + 4, { align: 'center' });
+        }
       }
 
-      pdf.setFontSize(7);
-      const surveillants = pdf.splitTextToSize(
-        `Surveillants : ${plan.surveillants.map((sv) => sv.nom).join(', ') || 'Aucun'}`,
-        largeurUtile
-      );
-      const classes = pdf.splitTextToSize(
-        `Classes : ${plan.classes.map(nomClasse).join(', ') || 'Aucune'}`,
-        largeurUtile
-      );
-      pdf.setTextColor(35, 52, 43);
+      const hauteurEntete = 20;
+      const yEntete = 8;
+      const largeurStat = 18;
+      const espaceStat = 2;
+      const xStats = marge + largeurUtile - largeurStat * 2 - espaceStat - 2;
+      pdf.setDrawColor(55, 55, 55);
+      pdf.setFillColor(255, 255, 255);
+      pdf.roundedRect(marge, yEntete, largeurUtile, hauteurEntete, 2, 2, 'FD');
+      pdf.setFillColor(35, 35, 35);
+      pdf.roundedRect(marge, yEntete, 2, hauteurEntete, 1, 1, 'F');
+      pdf.setTextColor(0, 0, 0);
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(15);
-      pdf.text(`Plan de ${plan.salle.nom}`, marge, 11);
+      pdf.text(`Plan de ${plan.salle.nom}`, marge + 5, yEntete + 8);
       pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(8);
-      pdf.text(
-        `${plan.salle.capacite} tables · Porte sur le bord de la salle · Tableau en haut · ${plan.places.length} étudiants`,
-        marge,
-        17
-      );
       pdf.setFontSize(7);
-      const debutClasses = 22 + surveillants.length * 3.2;
-      pdf.text(surveillants, marge, 22);
-      pdf.text(classes, marge, debutClasses);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`Porte ${cotePorte(positionPortePdf)} · Tableau en haut`, marge + 5, yEntete + 14);
+      [
+        { x: xStats, titre: 'TABLES', valeur: String(plan.salle.capacite) },
+        { x: xStats + largeurStat + espaceStat, titre: 'ÉTUDIANTS', valeur: String(plan.places.length) },
+      ].forEach(({ x, titre, valeur }) => {
+        pdf.setDrawColor(100, 100, 100);
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(x, yEntete + 3, largeurStat, 14, 1.5, 1.5, 'FD');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(5);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text(titre, x + largeurStat / 2, yEntete + 7, { align: 'center' });
+        pdf.setFontSize(9);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text(valeur, x + largeurStat / 2, yEntete + 14, { align: 'center' });
+      });
 
-      const debutGrille = debutClasses + classes.length * 3.2 + 2;
-      const hauteurGrille = hauteur - debutGrille - 8;
+      const effectifsParClasse = new Map();
+      plan.places.forEach((place) => {
+        effectifsParClasse.set(place.classe_id, (effectifsParClasse.get(place.classe_id) || 0) + 1);
+      });
+      const debutLegende = yEntete + hauteurEntete + 4;
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text('CLASSES', marge, debutLegende + 3);
+
+      let xLegende = marge + 17;
+      let yLegende = debutLegende;
+      const finLegende = marge + largeurUtile;
+      plan.classes.forEach((classe, index) => {
+        const libelle = `${nomClasse(classe)} (${effectifsParClasse.get(classe.id) || 0})`;
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(6);
+        const largeurEtiquette = Math.min(pdf.getTextWidth(libelle) + 8, largeurUtile - 20);
+        if (xLegende + largeurEtiquette > finLegende) {
+          xLegende = marge + 17;
+          yLegende += 6;
+        }
+        pdf.setDrawColor(130, 130, 130);
+        pdf.setFillColor(...couleurs[index % couleurs.length]);
+        pdf.roundedRect(xLegende, yLegende, largeurEtiquette, 4.5, 0.6, 0.6, 'FD');
+        pdf.setTextColor(0, 0, 0);
+        pdf.text(libelle, xLegende + 4, yLegende + 3);
+        xLegende += largeurEtiquette + 2;
+      });
+
+      const yTableau = yLegende + 7;
+      const largeurTableau = Math.min(48, largeurUtile * 0.3);
+      const xTableau = marge + (largeurUtile - largeurTableau) / 2;
+      pdf.setDrawColor(55, 55, 55);
+      pdf.setFillColor(255, 255, 255);
+      pdf.roundedRect(xTableau, yTableau, largeurTableau, 5, 0.8, 0.8, 'FD');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text('TABLEAU', marge + largeurUtile / 2, yTableau + 3.3, { align: 'center' });
+
+      const debutGrille = yTableau + 8;
+      const hauteurGrille = hauteur - debutGrille - 7;
       const nombreTables = Math.max(1, tablesPlan.length);
       const colonnes = Math.max(
         1,
-        Math.min(nombreTables, Math.round(Math.sqrt((nombreTables * largeurUtile) / hauteurGrille)))
+        Math.min(nombreTables, Number(plan.salle.colonnes) || Math.round(Math.sqrt((nombreTables * largeurUtile) / hauteurGrille)))
       );
       const lignes = Math.ceil(nombreTables / colonnes);
-      const largeurCarteBase = (largeurUtile - espace * (colonnes - 1)) / colonnes;
+      const pairePortePdf = paireTablesPorte(tablesPlan.length, colonnes, positionPortePdf);
+      const passageHorizontal = pairePortePdf?.direction === 'horizontale';
+      const largeurPassage = passageHorizontal ? Math.min(7, largeurUtile / colonnes * 0.3) : 0;
+      const largeurCarteBase = (largeurUtile - espace * (colonnes - 1) - largeurPassage) / colonnes;
       const hauteurCarte = (hauteurGrille - espace * (lignes - 1)) / lignes;
       const hauteurTitre = Math.min(4, hauteurCarte * 0.24);
-      const pairePortePdf = paireTablesPorte(tablesPlan.length, colonnes, positionPortePdf);
 
       const porteX = marge + (positionPortePdf.x / 100) * largeurUtile;
       const porteY = debutGrille + (positionPortePdf.y / 100) * hauteurGrille;
       const porteHorizontale = positionPortePdf.y === 0 || positionPortePdf.y === 100;
-      const largeurPorte = porteHorizontale ? 20 : 7;
-      const hauteurPorte = porteHorizontale ? 7 : Math.min(20, hauteurGrille * 0.4);
+      const largeurPorte = porteHorizontale ? 14 : 6;
+      const hauteurPorte = porteHorizontale ? 6 : 12;
 
       tablesPlan.forEach((table, index) => {
         const colonneTable = index % colonnes;
         const rangeeTable = Math.floor(index / colonnes);
-        const dansPassagePorte = pairePortePdf?.direction === 'horizontale' &&
-          (index === pairePortePdf.avant || index === pairePortePdf.apres);
+        const decalagePassage = passageHorizontal &&
+          rangeeTable === Math.floor(pairePortePdf.avant / colonnes) &&
+          index > pairePortePdf.avant
+          ? largeurPassage
+          : 0;
         const largeurCarte = largeurCarteBase;
         const margeCarte = Math.min(1.2, largeurCarte * 0.06, hauteurCarte * 0.06);
-        const x = marge + colonneTable * (largeurCarteBase + espace);
+        const x = marge + colonneTable * (largeurCarteBase + espace) + decalagePassage;
         const y = debutGrille + rangeeTable * (hauteurCarte + espace);
-        pdf.setDrawColor(191, 204, 195);
-        pdf.setFillColor(250, 252, 250);
-        pdf.roundedRect(x, y, largeurCarte, hauteurCarte, 1, 1, 'FD');
+        pdf.setDrawColor(70, 70, 70);
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(x, y, largeurCarte, hauteurCarte, 0.8, 0.8, 'FD');
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(Math.max(4, Math.min(7, hauteurTitre * 1.7)));
-        pdf.setTextColor(35, 52, 43);
+        pdf.setTextColor(0, 0, 0);
         pdf.text(`T${table.numero}`, x + margeCarte, y + Math.min(hauteurTitre - 0.2, hauteurTitre * 0.75));
+        pdf.setDrawColor(120, 120, 120);
+        pdf.line(x + margeCarte, y + hauteurTitre, x + largeurCarte - margeCarte, y + hauteurTitre);
 
         if (!table.places.length) {
           pdf.setFont('helvetica', 'italic');
           pdf.setFontSize(Math.max(3.5, Math.min(6, hauteurCarte * 0.2)));
-          pdf.setTextColor(120, 132, 124);
+          pdf.setTextColor(80, 80, 80);
           pdf.text('Libre', x + margeCarte, y + hauteurTitre + Math.max(2, hauteurCarte * 0.2));
           return;
         }
@@ -920,8 +997,8 @@ export default function PlanSalle() {
           0
         );
         const hauteurPlace = Math.max(1.5, (hauteurCarte - hauteurTitre - margeCarte * 2) / lignesPlaces);
-        const hauteurEtiquette = Math.max(1.2, hauteurPlace - 0.3);
-        const taillePolice = Math.max(3, Math.min(5.5, hauteurEtiquette * 1.45));
+        const hauteurEtiquette = Math.max(2, Math.min(4, hauteurPlace * 0.9));
+        const taillePolice = Math.max(5, Math.min(9, hauteurEtiquette * 1.9));
 
         let lignePlace = 0;
         placesParClasse.forEach((places) => {
@@ -929,24 +1006,36 @@ export default function PlanSalle() {
             const colonnePlace = indexPlace % colonnesPlaces;
             const etiquetteX = x + margeCarte + colonnePlace * (largeurPlace + 0.6);
             const etiquetteY = y + hauteurTitre + margeCarte + lignePlace * hauteurPlace;
-            const couleur = couleurs[classeIndex.get(place.classe_id) || 0];
-            pdf.setFillColor(...couleur);
-            pdf.roundedRect(etiquetteX, etiquetteY, largeurPlace, hauteurEtiquette, 0.4, 0.4, 'F');
-            pdf.setFont('helvetica', 'normal');
-            pdf.setTextColor(48, 62, 53);
+            pdf.setFont('helvetica', 'bold');
+            pdf.setTextColor(0, 0, 0);
             const matricule = formaterMatricule(place.matricule, classeParIdPdf.get(place.classe_id)?.parcours);
             let taillePoliceEtiquette = taillePolice;
             pdf.setFontSize(taillePoliceEtiquette);
-            while (pdf.getTextWidth(matricule) > largeurPlace - 0.6 && taillePoliceEtiquette > 1.5) {
-              taillePoliceEtiquette = Math.max(1.5, taillePoliceEtiquette - 0.25);
+            while (pdf.getTextWidth(matricule) > largeurPlace - 2 && taillePoliceEtiquette > 1.5) {
+              taillePoliceEtiquette = Math.max(1.5, taillePoliceEtiquette - 0.5);
               pdf.setFontSize(taillePoliceEtiquette);
             }
+            const largeurNumero = Math.min(largeurPlace, pdf.getTextWidth(matricule) + 2);
+            pdf.setDrawColor(110, 110, 110);
+            pdf.setFillColor(255, 255, 255);
+            pdf.roundedRect(etiquetteX, etiquetteY, largeurNumero, hauteurEtiquette, 0.35, 0.35, 'FD');
             const baseline = etiquetteY + hauteurEtiquette / 2 + (taillePoliceEtiquette * 0.3528 * 0.3);
-            pdf.text(matricule, etiquetteX + 0.3, Math.min(etiquetteY + hauteurEtiquette - 0.1, baseline));
+            pdf.text(matricule, etiquetteX + 1, Math.min(etiquetteY + hauteurEtiquette - 0.15, baseline));
             if (colonnePlace === colonnesPlaces - 1 || indexPlace === places.length - 1) lignePlace += 1;
           });
         });
       });
+
+      if (passageHorizontal) {
+        const rangeePorte = Math.floor(pairePortePdf.avant / colonnes);
+        const colonnePorte = pairePortePdf.avant % colonnes;
+        const xPassage = marge + colonnePorte * (largeurCarteBase + espace) +
+          largeurCarteBase + espace;
+        const yPassage = debutGrille + rangeePorte * (hauteurCarte + espace) + hauteurCarte * 0.25;
+        pdf.setDrawColor(100, 100, 100);
+        pdf.setFillColor(245, 245, 245);
+        pdf.roundedRect(xPassage, yPassage, largeurPassage, hauteurCarte * 0.5, 0.6, 0.6, 'FD');
+      }
 
       if (pairePortePdf?.direction === 'verticale') {
         const yPassage = debutGrille + (pairePortePdf.rangee + 1) * hauteurCarte +
@@ -954,14 +1043,20 @@ export default function PlanSalle() {
         const debutColonnePassage = Math.max(0, Math.min(pairePortePdf.colonne, colonnes - 1));
         const largeurPassage = largeurCarteBase;
         const xPassage = marge + debutColonnePassage * (largeurCarteBase + espace);
-        pdf.setDrawColor(180, 195, 185);
-        pdf.setFillColor(239, 244, 240);
-        pdf.roundedRect(xPassage, yPassage, largeurPassage, espace, 1, 1, 'FD');
+        pdf.setDrawColor(100, 100, 100);
+        pdf.setFillColor(245, 245, 245);
+        pdf.roundedRect(xPassage, yPassage, largeurPassage, espace, 0.5, 0.5, 'FD');
       }
 
-      pdf.setDrawColor(130, 148, 137);
+      pdf.setDrawColor(55, 55, 55);
       pdf.rect(marge, debutGrille, largeurUtile, hauteurGrille, 'S');
-      dessinerPorte(porteX - largeurPorte / 2, porteY - hauteurPorte / 2, largeurPorte, hauteurPorte);
+      dessinerPorte(
+        porteX - largeurPorte / 2,
+        porteY - hauteurPorte / 2,
+        largeurPorte,
+        hauteurPorte,
+        cotePorte(positionPortePdf)
+      );
 
       const nomFichier = `plan-${plan.salle.nom}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-|-$/g, '');

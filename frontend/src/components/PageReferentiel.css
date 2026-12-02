@@ -269,6 +269,8 @@ html[data-theme="dark"] .pr-compte-filtre {
 .pr-btn:focus-visible { outline: 2px solid var(--accent-fonce); outline-offset: 2px; }
 .pr-btn-clair { background: #f1f4f9; color: var(--encre); border: 1px solid var(--trait); box-shadow: none; }
 .pr-plus { font-size: 17px; line-height: 1; }
+.pr-importer { white-space: nowrap; }
+.pr-importer svg { width: 17px; height: 17px; flex: none; }
 
 /* ---------- messages ---------- */
 .pr-msg { padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 500; }

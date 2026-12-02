@@ -3,6 +3,7 @@ const Examen = require('../models/Examen');
 const HttpError = require('../utils/HttpError');
 const phase = require('../utils/phase');
 const { entier, requis } = require('../utils/valider');
+const { estParcoursL1Commun } = require('../utils/constantes');
 
 async function examenOu404(id) {
   const x = await Examen.trouver(entier(id, 'id'));
@@ -90,7 +91,9 @@ async function examensDuGroupe(examen) {
   return examens.filter((item) => item.date_examen === examen.date_examen
     && Number(item.matiere_id) === Number(examen.matiere_id)
     && item.niveau === examen.niveau
-    && (examen.niveau === 'L1' || item.parcours === examen.parcours)
+    && (examen.niveau === 'L1' && estParcoursL1Commun(examen.parcours)
+      ? estParcoursL1Commun(item.parcours)
+      : item.parcours === examen.parcours)
     && phase(item) === 'terminee')
     .sort((a, b) => Number(a.id) - Number(b.id));
 }

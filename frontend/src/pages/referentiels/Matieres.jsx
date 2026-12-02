@@ -1,6 +1,7 @@
 import PageReferentiel from '../../components/PageReferentiel';
 import {
   formaterParcours,
+  libelleParcoursNiveau,
   OPTIONS_NIVEAUX,
   optionsParcoursFiltre,
 } from '../../constantes';
@@ -12,12 +13,9 @@ const MODES = [
 
 function libellesClasses(classes = []) {
   const libelles = new Set();
-  let niveauUn = false;
   classes.forEach((classe) => {
-    if (classe.niveau === 'L1') niveauUn = true;
-    else libelles.add(`${classe.niveau} · ${formaterParcours(classe.parcours)}`);
+    libelles.add(`${classe.niveau} · ${formaterParcours(libelleParcoursNiveau(classe.niveau, classe.parcours))}`);
   });
-  if (niveauUn) libelles.add('L1 · PRO/ISSI');
   return [...libelles];
 }
 

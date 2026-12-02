@@ -1,12 +1,21 @@
 const express = require('express');
 const pool = require('../config/db');
-const { NIVEAUX, PARCOURS_PAR_NIVEAU } = require('../utils/constantes');
+const {
+  NIVEAUX,
+  PARCOURS_L1_COMMUNS,
+  PARCOURS_PAR_NIVEAU,
+  estParcoursL1Commun,
+} = require('../utils/constantes');
+const { verifierToken, exigerRole } = require('../middlewares/auth');
+const enseignantController = require('../controllers/enseignantController');
+const wrap = require('../utils/wrap');
 
 const router = express.Router();
 
 // Niveaux, parcours et groupes de l'ENI
 const SEMESTRES_PAR_NIVEAU = { L1: [1, 2], L2: [3, 4], L3: [5, 6], M1: [7, 8], M2: [9, 10] };
 const GROUPES = ['G1', 'G2'];
+const PARCOURS_L1_COMMUNS_SQL = [...PARCOURS_L1_COMMUNS, 'ISII'];
 
 // Refuse un niveau, un parcours ou un groupe qui n'existe pas
 function verifierClasse(niveau, parcours, groupe) {
@@ -50,6 +59,11 @@ const SIMPLES = {
   surveillants: {
     table: 'surveillants',
     ordre: 'nom',
+    champs: [
+      { k: 'titre', nom: 'Le titre', defaut: 'Mr', valeurs: ['Mr', 'Mme'] },
+      { k: 'nom', nom: 'Le nom' },
+      { k: 'contact', nom: 'Le contact', facultatif: true },
+    ],
     champs: [
       { k: 'titre', nom: 'Le titre', defaut: 'Mr', valeurs: ['Mr', 'Mme'] },
       { k: 'nom', nom: 'Le nom' },
@@ -120,6 +134,13 @@ function echecSql(e, res) {
   if (e.code === '23503') {
     return res.status(409).json({ erreur: 'Impossible : cet élément est utilisé ailleurs (examens, affectations…).' });
   }
+  if (e.code === '23514' && e.constraint === 'enseignants_titre_check') {
+    return res.status(409).json({
+      erreur: 'La base de données doit être mise à jour pour accepter ce titre. Exécute la migration 20261022_titres_enseignants_monsieur_madame.sql.',
+    });
+  }
+  if (e.code === '23514') return res.status(400).json({ erreur: 'Une valeur ne respecte pas les règles de la base de données.' });
+  if (e.code === '22P02') return res.status(400).json({ erreur: 'Format de donnée invalide.' });
   res.status(500).json({ erreur: 'Erreur serveur.' });
 }
 
@@ -132,6 +153,150 @@ async function anneeExiste(id) {
   const r = await pool.query('SELECT 1 FROM annees_universitaires WHERE id = $1', [id]);
   return r.rowCount > 0;
 }
+
+router.post('/etudiants/import', verifierToken, exigerRole('admin'), async (req, res) => {
+  const anneeId = entierPositif(req.body?.annee_id);
+  const etudiants = req.body?.etudiants;
+  if (!anneeId) return res.status(400).json({ erreur: 'Choisis une année universitaire.' });
+  if (!(await anneeExiste(anneeId))) {
+    return res.status(400).json({ erreur: 'Année universitaire introuvable.' });
+  }
+  if (!Array.isArray(etudiants) || etudiants.length === 0) {
+    return res.status(400).json({ erreur: 'Le fichier ne contient aucun étudiant.' });
+  }
+  if (etudiants.length > 5000) {
+    return res.status(400).json({ erreur: 'Le fichier ne peut pas contenir plus de 5 000 lignes.' });
+  }
+
+  const lignesValides = [];
+  const erreurs = [];
+  etudiants.forEach((etudiant, index) => {
+    const ligne = Number.isSafeInteger(etudiant?.ligne_excel) && etudiant.ligne_excel >= 2
+      ? etudiant.ligne_excel
+      : index + 2;
+    const champs = etudiant && typeof etudiant === 'object' && !Array.isArray(etudiant)
+      ? Object.fromEntries(CH_ETUDIANTS.map(({ k }) => [
+        k,
+        typeof etudiant[k] === 'string' || typeof etudiant[k] === 'number'
+          ? String(etudiant[k]).trim()
+          : '',
+      ]))
+      : {};
+    const resultat = verifier(CH_ETUDIANTS, champs);
+    if (resultat.erreur) {
+      erreurs.push({ ligne, erreur: resultat.erreur });
+      return;
+    }
+
+    const [matriculeSaisi, nom, niveauSaisi, parcoursSaisi, groupeSaisi] = resultat.valeurs;
+    const niveau = niveauSaisi.toUpperCase();
+    const parcoursNormalise = parcoursSaisi.trim().toUpperCase();
+    const parcoursAlias = { ISII: 'IG', ILSI: 'GB', ISRI: 'SR' };
+    const parcours = parcoursClasseCanonique(niveau, parcoursAlias[parcoursNormalise] || parcoursNormalise);
+    const groupeNormalise = groupeSaisi.trim().toUpperCase();
+    const groupe = /^GROUPE\s*[12]$/.test(groupeNormalise)
+      ? `G${groupeNormalise.match(/[12]/)[0]}`
+      : groupeNormalise;
+    const classeErr = verifierClasse(niveau, parcours, groupe);
+    if (classeErr) {
+      erreurs.push({ ligne, erreur: classeErr });
+      return;
+    }
+
+    lignesValides.push({
+      ligne,
+      matricule: matriculeEtudiantCanonique(niveau, parcours, matriculeSaisi),
+      nom,
+      niveau,
+      parcours,
+      groupe,
+    });
+  });
+
+  const matricules = new Set();
+  const lignesUnicas = [];
+  let doublons = 0;
+  for (const etudiant of lignesValides) {
+    const cle = etudiant.matricule.toLocaleLowerCase();
+    if (matricules.has(cle)) {
+      doublons += 1;
+    } else {
+      matricules.add(cle);
+      lignesUnicas.push(etudiant);
+    }
+  }
+
+  let ajoutes = 0;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const existants = lignesUnicas.length
+      ? await client.query(
+        'SELECT lower(matricule) AS matricule FROM etudiants WHERE annee_id = $1 AND lower(matricule) = ANY($2::text[])',
+        [anneeId, lignesUnicas.map((etudiant) => etudiant.matricule.toLocaleLowerCase())]
+      )
+      : { rows: [] };
+    const matriculesExistants = new Set(existants.rows.map((etudiant) => etudiant.matricule));
+    const classes = new Map();
+    const aInserer = [];
+
+    for (const etudiant of lignesUnicas) {
+      const cle = etudiant.matricule.toLocaleLowerCase();
+      if (matriculesExistants.has(cle)) {
+        doublons += 1;
+        continue;
+      }
+
+      const cleClasse = `${etudiant.niveau}|${etudiant.parcours}|${etudiant.groupe}`;
+      let classeId = classes.get(cleClasse);
+      if (!classeId) {
+        const classe = await client.query(
+          `INSERT INTO classes (annee_id, niveau, parcours, groupe)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (annee_id, niveau, parcours, groupe)
+           DO UPDATE SET niveau = EXCLUDED.niveau
+           RETURNING id`,
+          [anneeId, etudiant.niveau, etudiant.parcours, etudiant.groupe]
+        );
+        classeId = classe.rows[0].id;
+        classes.set(cleClasse, classeId);
+      }
+
+      aInserer.push([etudiant.matricule, etudiant.nom, classeId, anneeId]);
+    }
+
+    if (aInserer.length) {
+      const valeurs = [];
+      const rangs = aInserer.map((etudiant, index) => {
+        const debut = index * 4;
+        valeurs.push(...etudiant);
+        return `($${debut + 1}, $${debut + 2}, $${debut + 3}, $${debut + 4})`;
+      });
+      const insertion = await client.query(
+        `INSERT INTO etudiants (matricule, nom, classe_id, annee_id)
+         VALUES ${rangs.join(', ')}
+         ON CONFLICT DO NOTHING
+         RETURNING id`,
+        valeurs
+      );
+      ajoutes = insertion.rowCount;
+      doublons += aInserer.length - insertion.rowCount;
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    return echecSql(e, res);
+  } finally {
+    client.release();
+  }
+
+  res.json({
+    ajoutes,
+    doublons,
+    erreurs: erreurs.slice(0, 50),
+    nombreErreurs: erreurs.length,
+  });
+});
 
 async function idClasse(anneeId, niveau, parcours, groupe) {
   const r = await pool.query(
@@ -216,14 +381,27 @@ async function classesPourAnnee(anneeId, ids) {
 }
 
 async function classesPartageesL1(anneeId, classes) {
-  if (!classes.some((classe) => classe.niveau === 'L1')) return classes;
+  const selectionneParcoursCommun = classes.some((classe) =>
+    classe.niveau === 'L1' && estParcoursL1Commun(classe.parcours));
+  if (!selectionneParcoursCommun) return classes;
   const r = await pool.query(
     `SELECT id, niveau, parcours, groupe
-     FROM classes WHERE annee_id = $1 AND niveau = 'L1'
+     FROM classes
+     WHERE annee_id = $1 AND niveau = 'L1' AND parcours = ANY($2::text[])
      ORDER BY parcours, groupe, id`,
-    [anneeId]
+    [anneeId, PARCOURS_L1_COMMUNS_SQL]
   );
-  return [...new Map([...classes, ...r.rows].map((classe) => [classe.id, classe])).values()];
+  const autresClasses = classes.filter((classe) =>
+    classe.niveau !== 'L1' || !estParcoursL1Commun(classe.parcours));
+  return [...new Map([...autresClasses, ...r.rows].map((classe) => [classe.id, classe])).values()];
+}
+
+function libelleParcoursL1(parcours) {
+  const parcoursL1 = String(parcours || '').split(', ').filter(Boolean);
+  if (parcoursL1.length && parcoursL1.every(estParcoursL1Commun)) {
+    return 'PRO/ISSI';
+  }
+  return parcoursL1.join(', ') || 'PRO/ISSI';
 }
 
 function validerSemestre(valeur, classes) {
@@ -329,8 +507,8 @@ router.get('/options/:nom', async (req, res) => {
     res.json(
       r.rows.map((m) => ({
         valeur: String(m.id),
-        label: `${m.niveau} · ${m.niveau === 'L1' ? 'PRO/ISSI' : m.parcours_classes} · ${m.intitule}${m.enseignant ? ` — ${m.enseignant}` : ''}`,
-        groupe: `${m.niveau} · ${m.niveau === 'L1' ? 'PRO/ISSI' : m.parcours_classes}`,
+        label: `${m.niveau} · ${m.niveau === 'L1' ? libelleParcoursL1(m.parcours_classes) : m.parcours_classes} · ${m.intitule}${m.enseignant ? ` — ${m.enseignant}` : ''}`,
+        groupe: `${m.niveau} · ${m.niveau === 'L1' ? libelleParcoursL1(m.parcours_classes) : m.parcours_classes}`,
         attribuee_a: m.attribuee_a,
         enseignant: m.enseignant,
       }))
@@ -341,6 +519,8 @@ router.get('/options/:nom', async (req, res) => {
 });
 
 // ---------- Lister (de l'année choisie) ----------
+router.get('/enseignants/:id', verifierToken, wrap(enseignantController.detail));
+
 router.get('/:ressource', async (req, res) => {
   const { ressource } = req.params;
   const anneeId = entierPositif(req.query.annee_id);
@@ -357,7 +537,10 @@ router.get('/:ressource', async (req, res) => {
         cond.push(sql.replace(/\?/g, `$${val.length}`));
       };
       if (req.query.niveau) ajouter('c.niveau = ?', String(req.query.niveau));
-      if (req.query.parcours === 'PRO/ISSI') cond.push("c.niveau = 'L1'");
+      if (req.query.parcours === 'PRO/ISSI') {
+        val.push(PARCOURS_L1_COMMUNS_SQL);
+        cond.push(`c.niveau = 'L1' AND c.parcours = ANY($${val.length}::text[])`);
+      }
       else if (req.query.parcours === 'ISII' || req.query.parcours === 'IG') {
         cond.push("c.parcours IN ('IG', 'ISII')");
       }
@@ -433,6 +616,20 @@ router.get('/:ressource', async (req, res) => {
             AND ($${parametreSemestre}::int IS NULL OR (m.semestre IS NOT NULL AND MOD(m.semestre, 2) = $${parametreSemestre}))
             AND c.${champ} = $${parametreValeur})`);
       };
+      const filtrerParcoursL1Commun = () => {
+        const parametreSemestre = val.length + 1;
+        val.push(parite);
+        const parametreParcours = val.length + 1;
+        val.push(PARCOURS_L1_COMMUNS_SQL);
+        cond.push(`EXISTS (
+          SELECT 1 FROM enseignant_matieres em
+          JOIN matieres m ON m.id = em.matiere_id
+          JOIN matiere_classes mc ON mc.matiere_id = m.id
+          JOIN classes c ON c.id = mc.classe_id
+          WHERE em.enseignant_id = en.id
+            AND ($${parametreSemestre}::int IS NULL OR (m.semestre IS NOT NULL AND MOD(m.semestre, 2) = $${parametreSemestre}))
+            AND c.niveau = 'L1' AND c.parcours = ANY($${parametreParcours}::text[]))`);
+      };
       const q = String(req.query.q || '').trim();
       if (q) {
         const motif = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
@@ -458,7 +655,7 @@ router.get('/:ressource', async (req, res) => {
         filtrerClasse('niveau', req.query.niveau);
       }
       if (req.query.parcours === 'PRO/ISSI') {
-        filtrerClasse('niveau', 'L1');
+        filtrerParcoursL1Commun();
       } else if (req.query.parcours) {
         filtrerClasse('parcours', req.query.parcours);
       }
@@ -690,21 +887,6 @@ router.put('/:ressource/:id', async (req, res) => {
         : validerSemestreActif(req.body.semestre_actif, classes);
       if (!appartientAuSemestre(semestre, req.body.semestre_actif)) {
         return res.status(400).json({ erreur: 'Choisis une session correspondant au semestre actif.' });
-      }
-      const examen = await pool.query('SELECT 1 FROM examens WHERE matiere_id = $1 LIMIT 1', [id]);
-      if (examen.rowCount) {
-        const relations = await pool.query(
-          `SELECT array_agg(classe_id ORDER BY classe_id) AS ids
-           FROM matiere_classes WHERE matiere_id = $1`,
-          [id]
-        );
-        const existingIds = relations.rows[0].ids || [];
-        const newIds = classes.map((c) => c.id).sort((a, b) => a - b);
-        const sortedExisting = existingIds.sort((a, b) => a - b);
-        if (semestre !== (await pool.query('SELECT semestre FROM matieres WHERE id = $1', [id])).rows[0].semestre ||
-            JSON.stringify(newIds) !== JSON.stringify(sortedExisting)) {
-          return res.status(409).json({ erreur: 'Les classes et le semestre ne peuvent pas changer après la planification d’examens pour cette matière.' });
-        }
       }
       const premiere = classes[0];
       const client = await pool.connect();

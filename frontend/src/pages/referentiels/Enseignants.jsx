@@ -1,5 +1,11 @@
 import PageReferentiel from '../../components/PageReferentiel';
-import { formaterParcours, OPTIONS_NIVEAUX, optionsParcoursFiltre } from '../../constantes';
+import {
+  formaterParcours,
+  estParcoursL1Commun,
+  libelleParcoursNiveau,
+  OPTIONS_NIVEAUX,
+  optionsParcoursFiltre,
+} from '../../constantes';
 
 const CHAMPS = [
   {
@@ -41,10 +47,13 @@ const niveauClasse = (classe) => {
 
 function classesEnBadges(liste = []) {
   const classes = new Set(liste);
-  const aClasseL1 = [...classes].some((classe) => String(classe).startsWith('L1 '));
-  const autresClasses = [...classes].filter((classe) => !String(classe).startsWith('L1 '));
-  if (aClasseL1) autresClasses.push('L1 · PRO/ISSI');
-  return [...new Set(autresClasses)].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+  const libelles = [...classes].map((classe) => {
+    const [niveau, parcours] = String(classe).split(' ');
+    return niveau === 'L1' && estParcoursL1Commun(parcours)
+      ? 'L1 · PRO/ISSI'
+      : `${niveau} · ${formaterParcours(libelleParcoursNiveau(niveau, parcours))}`;
+  });
+  return [...new Set(libelles)].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
 }
 
 const badges = (liste, avecCouleurNiveau = false) =>

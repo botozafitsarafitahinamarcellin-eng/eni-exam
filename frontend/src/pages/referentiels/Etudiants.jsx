@@ -81,6 +81,7 @@ export default function Etudiants() {
       colonnes={COLONNES}
       filtres={FILTRES}
       serveur
+      importerEtudiants
       unite="étudiant(s)"
       placeholderRecherche="Rechercher par nom ou numéro…"
     />

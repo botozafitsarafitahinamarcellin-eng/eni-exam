@@ -8,20 +8,29 @@ const BASE = `
 const Surveillant = {
   async lister({ recherche, annee_id } = {}) {
     const valeurs = [];
-    const filtreAnnee = annee_id
-      ? (valeurs.push(annee_id), ` AND c.annee_id = $${valeurs.length}`)
+    const conditions = [];
+    let parametreAnnee;
+    if (annee_id) {
+      valeurs.push(annee_id);
+      parametreAnnee = `$${valeurs.length}`;
+      conditions.push(`s.annee_id = ${parametreAnnee}`);
+    }
+    if (recherche) {
+      valeurs.push(`%${recherche}%`);
+      conditions.push(`s.nom ILIKE $${valeurs.length}`);
+    }
+    const filtreAnneeAffectation = parametreAnnee
+      ? ` AND c.annee_id = ${parametreAnnee}`
       : '';
-    const filtreRecherche = recherche
-      ? (valeurs.push(`%${recherche}%`), ` WHERE s.nom ILIKE $${valeurs.length}`)
-      : '';
+    const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
     const r = await pool.query(
       `SELECT s.id, s.titre, s.nom, s.contact,
               (SELECT COUNT(*)::int
                FROM affectation_surveillants x
                JOIN affectations a ON a.id = x.affectation_id
                JOIN classes c ON c.id = a.classe_id
-               WHERE x.surveillant_id = s.id${filtreAnnee}) AS nb_affectations
-       FROM surveillants s${filtreRecherche}
+               WHERE x.surveillant_id = s.id${filtreAnneeAffectation}) AS nb_affectations
+       FROM surveillants s${where}
        ORDER BY s.nom`,
       valeurs
     );

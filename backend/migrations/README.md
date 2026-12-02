@@ -20,7 +20,7 @@ Run `20261022_retours_decharges.sql` to allow copy-count corrections to return t
 
 Run `20261022_decharges_enveloppes_surveillants.sql` to count sealed envelopes in the discharge circuit and designate one room supervisor as its signatory. Existing copy-based discharge records remain archived as copies.
 
-Run `20261022_matieres_l1_pro_issi.sql` to link each L1 subject to every L1 class in the same academic year. New and edited L1 subjects are linked to all L1 classes automatically.
+Run `20261022_matieres_l1_pro_issi.sql` to link each shared PRO/IG L1 subject to all PRO and IG classes in the same academic year. The MDI L1 parcours remains independent. New and edited PRO/IG L1 subjects are linked to all PRO and IG classes automatically.
 
 Run `20261016_titres_personnel.sql` to add academic titles for teachers and honorifics for invigilators.
 
@@ -29,3 +29,8 @@ Run `20261022_titres_enseignants_monsieur_madame.sql` to allow Monsieur and Mada
 Run `20261017_photo_profil.sql` to add optional profile photos for users.
 
 Run `20261017_suivi_notes.sql` to add grade-processing steps to exams and create the grade table used by the Scolarité tracking and grade-entry pages.
+
+When a new academic year is created, the backend copies the previous year's classes, teachers, subjects, teacher-subject assignments, and invigilators into it. These are separate records, so later changes to one year do not alter another.
+
+Run `20261202_suppression_annee_donnees.sql` to allow the confirmed deletion of an academic year to remove its immutable handover history within that deletion transaction only. The deletion endpoint removes the selected year's exams and all associated data.
+++

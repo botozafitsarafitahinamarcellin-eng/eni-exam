@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import SignaturePad from 'signature_pad';
 import {
   Bar,
   BarChart,
@@ -15,8 +16,13 @@ import {
 import api from '../services/api';
 import { useAnnee } from '../context/AnneeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { libelleParcours, NIVEAUX } from '../constantes';
+import {
+  estParcoursL1Commun,
+  libelleParcoursNiveau,
+  NIVEAUX,
+} from '../constantes';
 import Notification from '../components/Notification';
+import usePersistedState from '../usePersistedState';
 import './Statistiques.css';
 import './SuiviDecharges.css';
 
@@ -29,7 +35,7 @@ function cleGroupe(examen) {
     examen.matiere_id,
     examen.niveau,
   ];
-  if (examen.niveau !== 'L1') cle.push(examen.parcours);
+  if (examen.niveau !== 'L1' || !estParcoursL1Commun(examen.parcours)) cle.push(examen.parcours);
   return cle.join(':');
 }
 
@@ -58,9 +64,7 @@ function construireCircuits(examens) {
     return {
       ...membres[0],
       membres,
-      parcoursAffiche: membres[0].niveau === 'L1'
-        ? 'PRO/ISII'
-        : libelleParcours(membres[0].parcours),
+      parcoursAffiche: libelleParcoursNiveau(membres[0].niveau, membres[0].parcours),
       signatures: Math.min(signatures, attendues),
       attendues,
       etat,
@@ -178,22 +182,106 @@ function SignatureImage({ signature, signataire, t }) {
   );
 }
 
-function CelluleEtape({ items, champ, t }) {
+function formaterDateEtape(date, locale) {
+  if (!date) return null;
+  const valeur = new Date(date);
+  if (Number.isNaN(valeur.getTime())) return null;
+  return valeur.toLocaleDateString(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function normaliserTitreSignataire(titre) {
+  if (!titre) return '';
+  const map = {
+    Pr: 'PR',
+    Professeur: 'PR',
+    'Prof.': 'PR',
+    Dr: 'DR',
+    Docteur: 'DR',
+    Mr: 'MR',
+    Monsieur: 'MR',
+    Mme: 'Mme',
+    Madame: 'Mme',
+  };
+  const valeur = String(titre).trim();
+  return map[valeur] || map[valeur.replace(/\.$/, '')] || valeur.toUpperCase().replace(/\.$/, '');
+}
+
+function extraireTitreEtNom(texte) {
+  const normalise = String(texte || '').trim();
+  if (!normalise) return { titre: '', nom: '' };
+  const correspondance = normalise.match(/^(Pr|Dr|Mr|Mme|Professeur|Docteur|Monsieur|Madame)\s+(.+)$/i);
+  if (correspondance) {
+    return {
+      titre: correspondance[1],
+      nom: correspondance[2].trim(),
+    };
+  }
+  return { titre: '', nom: normalise };
+}
+
+function formaterSignataire(signataire, titre) {
+  const texte = String(signataire || '').trim();
+  if (!texte) return '';
+
+  const { titre: titreExistant, nom } = extraireTitreEtNom(texte);
+  const nomNet = (nom || texte).trim();
+  const titreCourant = normaliserTitreSignataire(titreExistant || titre);
+
+  if (!nomNet) return '';
+  if (!titreCourant) return nomNet;
+
+  const nomSansTitre = extraireTitreEtNom(nomNet).nom || nomNet;
+  return `${titreCourant} ${nomSansTitre}`;
+}
+
+function formaterPersonneAvecTitre(titre, nom) {
+  const pieces = [normaliserTitreSignataire(titre), nom].filter(Boolean);
+  return pieces.join(' ');
+}
+
+function CelluleEtape({ items, champ, t, locale, onSigner }) {
   return (
     <div className={`sd-cell-list ${items.length > 1 ? 'multiple' : ''}`}>
-      {items.map(({ key, etape }) => (
-        <div className="sd-cell-item" key={key}>
-          {champ === 'signataire' && <strong>{etape?.signataire || '—'}</strong>}
-          {champ === 'paquets' && (
-            <strong>{etape ? etape.copies_comptees : '—'}</strong>
-          )}
-          {champ === 'signature' && (etape?.signature ? (
-            <SignatureImage signature={etape.signature} signataire={etape.signataire} t={t} />
-          ) : (
-            <span className="sd-etape-vide">{t('En attente')}</span>
-          ))}
-        </div>
-      ))}
+      {items.map((item) => {
+        const { key, etape, ordre, libelleSignataire, examen } = item;
+        return (
+          <div className="sd-cell-item" key={key}>
+            {champ === 'signataire' && (
+              <>
+                <strong>
+                  {formaterSignataire(
+                    etape?.signataire || '',
+                    etape?.signataire_titre || examen?.enseignant_titre || examen?.surveillants?.[0]?.titre
+                  ) || '—'}
+                </strong>
+                {etape?.signe_le && (
+                  <time dateTime={etape.signe_le}>
+                    {formaterDateEtape(etape.signe_le, locale)}
+                  </time>
+                )}
+              </>
+            )}
+            {champ === 'paquets' && (
+              <strong>{etape ? etape.copies_comptees : '—'}</strong>
+            )}
+            {champ === 'signature' && (etape?.signature ? (
+              <SignatureImage signature={etape.signature} signataire={etape.signataire} t={t} />
+            ) : (
+              <button
+                type="button"
+                className="sd-signer-rapide"
+                onClick={() => onSigner?.({ etape, ordre, libelleSignataire, examen })}
+              >
+                {t('Signer')}
+              </button>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -205,11 +293,18 @@ export default function SuiviDecharges() {
   const [anneeChargeeId, setAnneeChargeeId] = useState(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
+  const [message, setMessage] = useState(null);
   const [revision, setRevision] = useState(0);
-  const [niveauFiltre, setNiveauFiltre] = useState('');
-  const [parcoursFiltre, setParcoursFiltre] = useState('');
+  const [niveauFiltre, setNiveauFiltre] = usePersistedState('filtres:suivi:niveau', '');
+  const [parcoursFiltre, setParcoursFiltre] = usePersistedState('filtres:suivi:parcours', '');
   const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [signatureRapide, setSignatureRapide] = useState(null);
+  const [signatureRapideCompte, setSignatureRapideCompte] = useState('');
+  const [signatureRapideChargement, setSignatureRapideChargement] = useState(false);
+  const [signatureRapideAlerte, setSignatureRapideAlerte] = useState('');
   const filtreRef = useRef(null);
+  const signatureRapideRef = useRef(null);
+  const signaturePadRef = useRef(null);
 
   useEffect(() => {
     if (!filtresOuverts) return undefined;
@@ -263,7 +358,9 @@ export default function SuiviDecharges() {
     circuits
       .filter((circuit) => !niveauFiltre || circuit.niveau === niveauFiltre)
       .forEach((circuit) => {
-        const valeur = circuit.niveau === 'L1' ? 'PRO/ISII' : circuit.parcours;
+        const valeur = circuit.niveau === 'L1' && estParcoursL1Commun(circuit.parcours)
+          ? 'PRO/ISII'
+          : circuit.parcours;
         parcours.set(valeur, circuit.parcoursAffiche);
       });
     return [...parcours.entries()]
@@ -272,7 +369,9 @@ export default function SuiviDecharges() {
   const circuitsFiltres = useMemo(() => circuits.filter((circuit) => (
     (!niveauFiltre || circuit.niveau === niveauFiltre)
     && (!parcoursFiltre
-      || (circuit.niveau === 'L1' ? 'PRO/ISII' : circuit.parcours) === parcoursFiltre)
+      || (circuit.niveau === 'L1' && estParcoursL1Commun(circuit.parcours)
+        ? 'PRO/ISII'
+        : circuit.parcours) === parcoursFiltre)
   )), [circuits, niveauFiltre, parcoursFiltre]);
   const statistiques = useMemo(() => {
     const termines = circuits.filter((circuit) => circuit.etat === 'terminé').length;
@@ -331,12 +430,100 @@ export default function SuiviDecharges() {
       }));
   }, [circuits, language]);
 
+  useEffect(() => {
+    if (!signatureRapide) return undefined;
+    const canvas = signatureRapideRef.current;
+    if (!canvas) return undefined;
+    const pad = new SignaturePad(canvas, {
+      backgroundColor: 'rgba(255,255,255,0)',
+      penColor: '#1b1d3a',
+      minWidth: 1.2,
+      maxWidth: 2,
+    });
+    signaturePadRef.current = pad;
+    setSignatureRapideCompte(String(signatureRapide.compte || ''));
+    return () => {
+      pad.off();
+      pad.clear();
+      signaturePadRef.current = null;
+    };
+  }, [signatureRapide]);
+
+  async function signerRapide() {
+    if (!signatureRapide || !signaturePadRef.current || signaturePadRef.current.isEmpty()) {
+      setSignatureRapideAlerte(t('Tracez une signature avant d’enregistrer.'));
+      return;
+    }
+    const compte = Number(signatureRapideCompte);
+    if (!Number.isInteger(compte) || compte < 0) {
+      setSignatureRapideAlerte(t('Le nombre d’enveloppes est invalide.'));
+      return;
+    }
+    try {
+      setSignatureRapideChargement(true);
+      setSignatureRapideAlerte('');
+      const chemin = signatureRapide.ordre === 1 && signatureRapide.examenId
+        ? `/decharges/examen/${signatureRapide.examenId}/signer`
+        : `/decharges/groupe/${signatureRapide.principalId}/signer`;
+      const { data } = await api.post(chemin, {
+        ordre: signatureRapide.ordre,
+        examen_id: signatureRapide.examenId,
+        enveloppes_comptees: compte,
+        signature: signaturePadRef.current.toDataURL('image/png'),
+      });
+      setMessage({ type: 'ok', texte: t(data.message || 'Décharge signée et enregistrée.') });
+      setSignatureRapide(null);
+      setSignatureRapideCompte('');
+      setRevision((actuelle) => actuelle + 1);
+      setErreur('');
+    } catch (erreur) {
+      setSignatureRapideAlerte(t(erreur.response?.data?.erreur || 'Impossible d’enregistrer la signature.'));
+    } finally {
+      setSignatureRapideChargement(false);
+    }
+  }
+
+  function ouvrirSignatureRapide(item, circuit) {
+    const etape = item?.etape || {};
+    const ordre = Number(item?.ordre ?? etape.ordre ?? 1);
+    const examenId = item?.examen?.id || etape.examen_id || circuit?.membres?.[0]?.id || null;
+    const principalId = circuit?.membres?.[0]?.id || examenId || null;
+    const signataire = formaterSignataire(
+      etape.signataire
+        || item?.libelleSignataire
+        || formaterPersonneAvecTitre(
+          item?.examen?.surveillants?.[0]?.titre || item?.examen?.enseignant_titre,
+          item?.examen?.surveillants?.[0]?.nom || item?.examen?.enseignant || ''
+        )
+        || '',
+      etape?.signataire_titre || item?.examen?.enseignant_titre || item?.examen?.surveillants?.[0]?.titre
+    );
+    const compteDefaut = Number(etape.enveloppes_attendues ?? etape.enveloppes_comptees ?? 1);
+    if (!examenId || !principalId) return;
+    setSignatureRapide({
+      examenId,
+      principalId,
+      ordre,
+      signataire,
+      compte: Number.isFinite(compteDefaut) && compteDefaut > 0 ? compteDefaut : 1,
+      label: etape.etape === 'depot' ? t('Dépôt des copies') : etape.etape === 'remise' ? t('Remise au correcteur') : t('Retour des copies'),
+    });
+    setSignatureRapideAlerte('');
+  }
+
   if (!annee?.id) {
     return <div className="st-page"><div className="st-vide">{t('Aucune année sélectionnée')}</div></div>;
   }
 
   return (
     <div className="st-page suivi-decharges-page">
+      {message && (
+        <Notification
+          type={message.type}
+          message={message.texte}
+          onClose={() => setMessage(null)}
+        />
+      )}
       {erreur && (
         <Notification
           type="err"
@@ -593,12 +780,19 @@ export default function SuiviDecharges() {
                         <td>{dateExamen}</td>
                         <td>
                           <CelluleEtape
-                            items={depots.map(({ key, etape }) => ({
+                            items={depots.map(({ key, etape, examen }) => ({
                               key,
-                              etape,
+                              etape: {
+                                ...etape,
+                                signataire: etape?.signataire || formaterPersonneAvecTitre(
+                                  examen?.surveillants?.[0]?.titre,
+                                  examen?.surveillants?.[0]?.nom
+                                ),
+                              },
                             }))}
                             champ="signataire"
                             t={t}
+                            locale={locale}
                           />
                         </td>
                         <td>
@@ -613,19 +807,36 @@ export default function SuiviDecharges() {
                         </td>
                         <td>
                           <CelluleEtape
-                            items={depots.map(({ key, etape }) => ({
+                            items={depots.map(({ key, etape, examen }) => ({
                               key,
                               etape,
+                              ordre: 1,
+                              libelleSignataire: formaterPersonneAvecTitre(
+                                examen?.surveillants?.[0]?.titre,
+                                examen?.surveillants?.[0]?.nom
+                              ) || etape?.signataire || '',
+                              examen,
                             }))}
                             champ="signature"
                             t={t}
+                            onSigner={(item) => ouvrirSignatureRapide(item, circuit)}
                           />
                         </td>
                         <td>
                           <CelluleEtape
-                            items={[{ key: 'remise', etape: remise }]}
+                            items={[{
+                              key: 'remise',
+                              etape: {
+                                ...remise,
+                                signataire: remise?.signataire || formaterPersonneAvecTitre(
+                                  examenPrincipal?.enseignant_titre,
+                                  examenPrincipal?.enseignant
+                                ),
+                              },
+                            }]}
                             champ="signataire"
                             t={t}
+                            locale={locale}
                           />
                         </td>
                         <td>
@@ -633,20 +844,42 @@ export default function SuiviDecharges() {
                             items={[{ key: 'remise', etape: remise }]}
                             champ="paquets"
                             t={t}
+                            locale={locale}
                           />
                         </td>
                         <td>
                           <CelluleEtape
-                            items={[{ key: 'remise', etape: remise }]}
+                            items={[{
+                              key: 'remise',
+                              etape: remise,
+                              ordre: 2,
+                              libelleSignataire: formaterPersonneAvecTitre(
+                                examenPrincipal?.enseignant_titre,
+                                examenPrincipal?.enseignant
+                              ) || remise?.signataire || '',
+                              examen: examenPrincipal,
+                            }]}
                             champ="signature"
                             t={t}
+                            locale={locale}
+                            onSigner={(item) => ouvrirSignatureRapide(item, circuit)}
                           />
                         </td>
                         <td>
                           <CelluleEtape
-                            items={[{ key: 'retour', etape: retour }]}
+                            items={[{
+                              key: 'retour',
+                              etape: {
+                                ...retour,
+                                signataire: retour?.signataire || formaterPersonneAvecTitre(
+                                  examenPrincipal?.enseignant_titre,
+                                  examenPrincipal?.enseignant
+                                ),
+                              },
+                            }]}
                             champ="signataire"
                             t={t}
+                            locale={locale}
                           />
                         </td>
                         <td>
@@ -654,13 +887,25 @@ export default function SuiviDecharges() {
                             items={[{ key: 'retour', etape: retour }]}
                             champ="paquets"
                             t={t}
+                            locale={locale}
                           />
                         </td>
                         <td>
                           <CelluleEtape
-                            items={[{ key: 'retour', etape: retour }]}
+                            items={[{
+                              key: 'retour',
+                              etape: retour,
+                              ordre: 3,
+                              libelleSignataire: formaterPersonneAvecTitre(
+                                examenPrincipal?.enseignant_titre,
+                                examenPrincipal?.enseignant
+                              ) || retour?.signataire || '',
+                              examen: examenPrincipal,
+                            }]}
                             champ="signature"
                             t={t}
+                            locale={locale}
+                            onSigner={(item) => ouvrirSignatureRapide(item, circuit)}
                           />
                         </td>
                       </tr>
@@ -678,6 +923,108 @@ export default function SuiviDecharges() {
             </div>
           </section>
         </>
+      )}
+
+      {signatureRapide && (
+        <div
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSignatureRapide(null);
+          }}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(21, 29, 33, 0.36)', display: 'flex',
+            alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 1200,
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            style={{
+              width: '100%', maxWidth: 460, background: '#f1f4f9', borderRadius: 18, padding: 20,
+              boxShadow: '0 24px 80px rgba(15, 23, 42, 0.18)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#5f7169', fontWeight: 700 }}>
+                  {t('Signature rapide')}
+                </div>
+                <h4 style={{ margin: '4px 0 0', fontSize: 20 }}>{signatureRapide.label}</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSignatureRapide(null)}
+                aria-label={t('Fermer')}
+                style={{ border: 0, background: 'transparent', fontSize: 24, cursor: 'pointer', color: '#3c4d47' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <label style={{ display: 'grid', gap: 8, fontSize: 14, color: '#1f2b2a', fontWeight: 600 }}>
+                {t('Signataire')}
+                <input
+                  value={signatureRapide.signataire || ''}
+                  readOnly
+                  style={{ background: '#e8eef2', border: '1px solid #d5dde2', borderRadius: 10, padding: '10px 12px', fontSize: 14 }}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 8, marginTop: 12, fontSize: 14, color: '#1f2b2a', fontWeight: 600 }}>
+                {t('Enveloppes réellement comptées')}
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={signatureRapideCompte}
+                  onChange={(event) => setSignatureRapideCompte(event.target.value)}
+                  style={{ border: '1px solid #d5dde2', borderRadius: 10, padding: '10px 12px', fontSize: 14 }}
+                />
+              </label>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontWeight: 600, color: '#1f2b2a' }}>{t('Signature')}</span>
+                <button
+                  type="button"
+                  onClick={() => signaturePadRef.current?.clear()}
+                  style={{ border: '1px solid #d5dde2', background: '#fff', borderRadius: 999, padding: '6px 10px', cursor: 'pointer' }}
+                >
+                  {t('Effacer')}
+                </button>
+              </div>
+              <canvas
+                ref={signatureRapideRef}
+                width={380}
+                height={140}
+                style={{ width: '100%', height: 140, border: '2px solid #dfe8eb', borderRadius: 12, background: '#fff', touchAction: 'none' }}
+              />
+            </div>
+
+            {signatureRapideAlerte && (
+              <div style={{ marginTop: 12, color: '#c62828', fontSize: 13, fontWeight: 600 }}>{signatureRapideAlerte}</div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 18 }}>
+              <button
+                type="button"
+                onClick={() => setSignatureRapide(null)}
+                style={{ border: '1px solid #d5dde2', background: '#fff', borderRadius: 10, padding: '10px 14px', cursor: 'pointer' }}
+              >
+                {t('Annuler')}
+              </button>
+              <button
+                type="button"
+                onClick={signerRapide}
+                disabled={signatureRapideChargement}
+                style={{ border: 0, background: '#1a7d51', color: '#fff', borderRadius: 10, padding: '10px 16px', cursor: 'pointer', opacity: signatureRapideChargement ? 0.7 : 1 }}
+              >
+                {signatureRapideChargement ? t('Enregistrement…') : t('Signer')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

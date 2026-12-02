@@ -10,12 +10,23 @@ const apiUrl = 'http://localhost:3000/';
 const processusLances = [];
 let arretEnCours = false;
 
-async function apiDisponible() {
+async function apiRepond() {
   try {
     const reponse = await fetch(apiUrl, { signal: AbortSignal.timeout(1000) });
     if (!reponse.ok) return false;
     const donnees = await reponse.json();
     return donnees.message === 'API eni-exam en marche';
+  } catch {
+    return false;
+  }
+}
+
+async function baseDisponible() {
+  try {
+    const reponse = await fetch(`${apiUrl}test-db`, { signal: AbortSignal.timeout(1000) });
+    if (!reponse.ok) return false;
+    const donnees = await reponse.json();
+    return donnees.connexion === 'OK';
   } catch {
     return false;
   }
@@ -31,9 +42,10 @@ function arreter(code = 0) {
 }
 
 async function demarrer() {
-  if (!(await apiDisponible())) {
+  let backend = null;
+  if (!(await apiRepond())) {
     console.log('Démarrage de l’API eni-exam…');
-    const backend = spawn(process.execPath, ['server.js'], {
+    backend = spawn(process.execPath, ['server.js'], {
       cwd: backendDir,
       stdio: 'inherit',
     });
@@ -42,23 +54,22 @@ async function demarrer() {
       console.error('Impossible de démarrer l’API :', erreur.message);
       arreter(1);
     });
-
-    let disponible = false;
-    for (let tentative = 0; tentative < 40; tentative += 1) {
-      if (backend.exitCode !== null) {
-        throw new Error('Le serveur API s’est arrêté avant de répondre.');
-      }
-      if (await apiDisponible()) {
-        disponible = true;
-        break;
-      }
-      await attendre(500);
-    }
-    if (!disponible) {
-      throw new Error('L’API ne répond pas sur http://localhost:3000. Vérifiez sa configuration et la base de données.');
-    }
   } else {
     console.log('API déjà disponible sur http://localhost:3000.');
+  }
+  let disponible = false;
+  for (let tentative = 0; tentative < 120; tentative += 1) {
+    if (backend && backend.exitCode !== null) {
+      throw new Error('Le serveur API s’est arrêté avant que la base de données soit disponible.');
+    }
+    if (await baseDisponible()) {
+      disponible = true;
+      break;
+    }
+    await attendre(500);
+  }
+  if (!disponible) {
+    throw new Error('La base de données PostgreSQL ne répond pas. Vérifiez le service postgresql-x64-17 avant de continuer.');
   }
 
   const vite = spawn(process.execPath, [

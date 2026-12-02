@@ -696,20 +696,61 @@ html[data-theme="dark"] .lp-bas-page { color: #aab8af; }
   font-size: 9px;
 }
 
-.lp-document-infos > div span {
+.lp-document-session-salle {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-width: 0;
+}
+
+.lp-document-session-salle > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.lp-document-session-salle span,
+.lp-document-epreuve span {
   flex: none;
   color: #555;
+  font-size: 8px;
   font-weight: 650;
   text-transform: uppercase;
 }
 
-.lp-document-infos > div strong {
+.lp-document-session-salle strong,
+.lp-document-epreuve strong {
   overflow: hidden;
   padding: 0 2px 1px;
   border-bottom: 1px dotted #999;
+  font-size: 11px;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.lp-document-matiere {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  color: #1d1d1d;
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.lp-document-epreuve {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  text-align: right;
 }
 
 .lp-etapes-document {
@@ -1401,7 +1442,7 @@ html[data-theme="dark"] .lp-bas-page { color: #aab8af; }
 .lp-document-session-salle span,
 .lp-document-epreuve > span { flex: none; color: #000; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .lp-document-session-salle strong { border-bottom: 1px dotted #000; font-size: 0.95rem; font-weight: 600; }
-.lp-document-matiere {
+.lp-document-infos > .lp-document-matiere {
   overflow: hidden;
   color: #000;
   font-family: 'Caveat', cursive;

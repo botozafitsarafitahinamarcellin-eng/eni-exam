@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   libelleParcours,
   libelleParcoursNiveau,
+  estParcoursL1Commun,
   NIVEAUX,
   PARCOURS_PAR_NIVEAU,
 } from '../constantes';
@@ -31,13 +32,19 @@ function dateLocale(date, locale) {
 }
 
 function nomSignataire(etape, titre, t) {
-  const signataire = String(etape.signataire || '');
-  const titreDansNom = signataire.match(/^(Mr|Mme)\s+/i)?.[1];
-  const nom = signataire.replace(/^(Mr|Mme)\s+/i, '');
+  const signataire = String(etape.signataire || '').trim();
+  const titreDansNom = signataire.match(/^(Pr|Dr|Mr|Mme|Professeur|Docteur|Monsieur|Madame)\s+/i)?.[1];
+  const nom = signataire.replace(/^(Pr|Dr|Mr|Mme|Professeur|Docteur|Monsieur|Madame)\s+/i, '').trim();
   if (etape.etape === 'depot' && !nom) return t('Responsable de décharge non désigné');
-  const titreAffiche = libelleTitreEnseignant(titre || titreDansNom || 'Mr', t);
-  if (etape.etape === 'depot') return `${titreAffiche} ${nom}`;
-  return signataire.replace(/^(Mr|Mme)\s+/i, (titreOriginal) => (
+
+  const titreActif = titre || titreDansNom || 'Mr';
+  const titreAffiche = libelleTitreEnseignant(titreActif, t);
+  if (etape.etape === 'depot') {
+    return nom ? `${titreAffiche} ${nom}` : titreAffiche;
+  }
+
+  if (!signataire) return t('Responsable de décharge non désigné');
+  return signataire.replace(/^(Pr|Dr|Mr|Mme|Professeur|Docteur|Monsieur|Madame)\s+/i, (titreOriginal) => (
     `${libelleTitreEnseignant(titreOriginal.trim(), t)} `
   ));
 }
@@ -64,9 +71,20 @@ function libelleSalle(salle, t) {
 }
 
 function libelleTitreEnseignant(titre, t) {
-  if (titre === 'Mr') return t('Monsieur');
-  if (titre === 'Mme') return t('Madame');
-  return titre;
+  const valeur = String(titre || '').trim();
+  const titres = {
+    Pr: 'PR',
+    Professeur: 'PR',
+    'Prof.': 'PR',
+    Dr: 'DR',
+    Docteur: 'DR',
+    Mr: 'MR',
+    Monsieur: 'MR',
+    Mme: 'Mme',
+    Madame: 'Mme',
+  };
+  const libelle = titres[valeur] || titres[valeur.replace(/\.$/, '')] || valeur || 'MR';
+  return t(libelle) || libelle;
 }
 
 function cleGroupeDecharge(examen) {
@@ -76,7 +94,7 @@ function cleGroupeDecharge(examen) {
     examen.matiere_id,
     examen.niveau,
   ];
-  if (examen.niveau !== 'L1') cle.push(examen.parcours);
+  if (examen.niveau !== 'L1' || !estParcoursL1Commun(examen.parcours)) cle.push(examen.parcours);
   return cle.join(':');
 }
 
@@ -107,29 +125,39 @@ function optionsParcoursDecharges(examens, niveauxFiltres, locale) {
   examens.forEach((examen) => {
     if (niveauxFiltres.length && !niveauxFiltres.includes(examen.niveau)) return;
     if (examen.parcours) parcoursParNiveau.get(examen.niveau)?.add(examen.parcours);
-  });
-  return [
-    ...[...parcoursParNiveau.entries()].flatMap(([niveau, parcours]) => (
-      niveau === 'L1'
-        ? [{
-          valeur: 'L1:PRO/ISII',
-          niveau,
-          parcours: [...parcours],
-          libelle: 'PRO/ISII',
-        }]
-        : [...parcours].map((valeur) => ({
-          valeur: `PARCOURS:${valeur}`,
-          niveau,
-          parcours: [valeur],
-          libelle: libelleParcours(valeur),
-        }))
-    )),
-  ]
-    .sort((a, b) => (
+    });
+    return [
+      ...[...parcoursParNiveau.entries()].flatMap(([niveau, parcours]) => {
+        if (niveau !== 'L1') {
+          return [...parcours].map((valeur) => ({
+            valeur: `PARCOURS:${valeur}`,
+            niveau,
+            parcours: [valeur],
+            libelle: libelleParcours(valeur),
+          }));
+        }
+        const communs = [...parcours].filter(estParcoursL1Commun);
+        const particuliers = [...parcours].filter((valeur) => !estParcoursL1Commun(valeur));
+        return [
+          ...(communs.length ? [{
+            valeur: 'L1:PRO/ISII',
+            niveau,
+            parcours: communs,
+            libelle: 'PRO/ISII',
+          }] : []),
+          ...particuliers.map((valeur) => ({
+            valeur: `PARCOURS:${valeur}`,
+            niveau,
+            parcours: [valeur],
+            libelle: libelleParcours(valeur),
+          })),
+        ];
+      }),
+    ].sort((a, b) => (
       a.niveau.localeCompare(b.niveau, locale, { numeric: true })
       || a.libelle.localeCompare(b.libelle, locale)
     ));
-}
+  }
 
 export default function Decharges() {
   const { t, locale } = useLanguage();
@@ -260,9 +288,9 @@ export default function Decharges() {
       const correspondAuParcours = !parcoursFiltres.length || parcoursFiltres.some((selection) => (
         selection === `PARCOURS:${examen.parcours}`
         || selection === `${examen.niveau}:${examen.parcours}`
-        || (examen.niveau === 'L1'
+        || (examen.niveau === 'L1' && estParcoursL1Commun(examen.parcours)
           && selection === 'L1:PRO/ISII'
-          && ['PRO', 'IG'].includes(examen.parcours))
+        )
         || selection === examen.parcours
       ));
       const texte = [
@@ -856,9 +884,7 @@ export default function Decharges() {
                   <span className="dc-examen-classe">
                     {[
                       examen.niveau,
-                      examen.niveau === 'L1'
-                        ? 'PRO/ISSI'
-                        : libelleParcoursNiveau(examen.niveau, examen.parcours),
+                      libelleParcoursNiveau(examen.niveau, examen.parcours),
                     ].filter(Boolean).join(' · ')}
                   </span>
                   <span className="dc-examen-prof" title={carte.enseignants.join(' · ')}>

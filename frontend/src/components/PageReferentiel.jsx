@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import * as XLSX from 'xlsx';
 import api from '../services/api';
 import { useAnnee } from '../context/AnneeContext';
 import Notification from './Notification';
 import ConfirmationDialog from './ConfirmationDialog';
 import { useLanguage } from '../context/LanguageContext';
-import { formaterParcours, libelleParcours } from '../constantes';
+import {
+  formaterParcours,
+  estParcoursL1Commun,
+  libelleParcours,
+} from '../constantes';
 import usePersistedState from '../usePersistedState';
 import usePageSearch from '../usePageSearch';
 import './PageReferentiel.css';
@@ -19,9 +24,7 @@ function lireFiltresStockes() {
   try {
     const filtres = JSON.parse(stocke);
     if (!filtres || typeof filtres !== 'object' || Array.isArray(filtres)) return {};
-    if (filtres.etudiants?.parcours === 'PRO/ISSI') {
-      filtres.etudiants.parcours = '';
-    } else if (filtres.etudiants?.niveau === 'L1' && filtres.etudiants?.parcours === 'IG') {
+    if (filtres.etudiants?.niveau === 'L1' && filtres.etudiants?.parcours === 'IG') {
       filtres.etudiants.parcours = 'ISII';
     }
     return filtres;
@@ -95,7 +98,9 @@ function regrouperClassesParNiveau(options) {
   options.forEach((option) => {
     const niveau = option.niveau || 'Autres';
     const parcours = option.parcours || (option.groupe || '').split(' · ').slice(1).join(' · ') || option.label;
-    const libelle = niveau === 'L1' ? 'PRO/ISSI' : formaterParcours(parcours);
+    const libelle = niveau === 'L1' && estParcoursL1Commun(parcours)
+      ? 'PRO/ISSI'
+      : formaterParcours(parcours);
     if (!niveaux.has(niveau)) niveaux.set(niveau, new Map());
     const parcoursNiveau = niveaux.get(niveau);
     if (!parcoursNiveau.has(libelle)) parcoursNiveau.set(libelle, []);
@@ -111,6 +116,7 @@ export default function PageReferentiel({
   colonnes,
   filtres = SANS_FILTRE,
   serveur = false, // true : filtres et recherche faits par la base de données
+  importerEtudiants = false,
   unite = 'élément(s)',
   placeholderRecherche = 'Rechercher…',
 }) {
@@ -146,6 +152,7 @@ export default function PageReferentiel({
   const [filtresOuverts, setFiltresOuverts] = useState(false);
   const [colonnesOuvertes, setColonnesOuvertes] = useState(false);
   const outilsTableauRef = useRef(null);
+  const fichierExcelRef = useRef(null);
   const [colonnesMasquees, setColonnesMasquees] = useState([]);
   const [form, setForm] = useState(null); // { id, valeurs }
   const [aSupprimer, setASupprimer] = useState(null);
@@ -423,6 +430,91 @@ export default function PageReferentiel({
     }
   }
 
+  async function importerFichierEtudiants(e) {
+    const fichier = e.target.files?.[0];
+    e.target.value = '';
+    if (!fichier) return;
+    if (fichier.size > 10 * 1024 * 1024) {
+      setMessage({ type: 'err', texte: t('Le fichier Excel ne doit pas dépasser 10 Mo.') });
+      return;
+    }
+
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const classeur = XLSX.read(await fichier.arrayBuffer(), { type: 'array' });
+      const nomFeuille = classeur.SheetNames[0];
+      if (!nomFeuille) throw new Error(t('Le fichier Excel ne contient aucune feuille.'));
+      const lignes = XLSX.utils.sheet_to_json(classeur.Sheets[nomFeuille], {
+        header: 1,
+        defval: '',
+        raw: false,
+        blankrows: true,
+      });
+      if (lignes.length < 2) throw new Error(t('Le fichier Excel ne contient aucun étudiant.'));
+
+      const normaliserEntete = (valeur) => String(valeur ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      const aliasColonnes = {
+        matricule: ['matricule', 'numero', 'numero matricule', 'n matricule', 'matricule etudiant', 'numero etudiant'],
+        nom: ['nom', 'nom complet', 'nom et prenom', 'nom prenom', 'nom etudiant'],
+        niveau: ['niveau', 'niveau etude'],
+        parcours: ['parcours', 'filiere', 'filiere parcours'],
+        groupe: ['groupe', 'group'],
+      };
+      const entetes = lignes[0].map(normaliserEntete);
+      const colonnes = Object.fromEntries(Object.entries(aliasColonnes).map(([champ, alias]) => [
+        champ,
+        entetes.findIndex((entete) => alias.includes(entete)),
+      ]));
+      const colonnesManquantes = Object.entries(colonnes)
+        .filter(([, index]) => index < 0)
+        .map(([champ]) => champ);
+      if (colonnesManquantes.length) {
+        throw new Error(
+          `${t('Colonnes obligatoires manquantes :')} ${colonnesManquantes.join(', ')}.`
+        );
+      }
+
+      const etudiants = lignes.slice(1)
+        .map((ligne, index) => ({
+          ...Object.fromEntries(
+            Object.entries(colonnes).map(([champ, colonne]) => [champ, String(ligne[colonne] ?? '').trim()])
+          ),
+          ligne_excel: index + 2,
+        }))
+        .filter((etudiant) => Object.entries(etudiant)
+          .some(([champ, valeur]) => champ !== 'ligne_excel' && valeur));
+      if (!etudiants.length) throw new Error(t('Le fichier Excel ne contient aucun étudiant.'));
+      if (etudiants.length > 5000) {
+        throw new Error(t('Le fichier ne peut pas contenir plus de 5 000 lignes.'));
+      }
+
+      const { data } = await api.post('/ref/etudiants/import', { annee_id: anneeId, etudiants });
+      await charger();
+      const detailsErreurs = data.erreurs
+        .slice(0, 3)
+        .map((ligne) => `${t('Ligne')} ${ligne.ligne} : ${t(ligne.erreur)}`)
+        .join(' ; ');
+      const complementErreurs = data.nombreErreurs > 3
+        ? ` ${t('et')} ${data.nombreErreurs - 3} ${t('autre(s) ligne(s) à corriger')}.`
+        : '';
+      setMessage({
+        type: data.nombreErreurs ? 'err' : 'ok',
+        texte: `${data.ajoutes} ${t('étudiant(s) ajouté(s)')}, ${data.doublons} ${t('déjà présent(s) ignoré(s)')}, ${data.nombreErreurs} ${t('ligne(s) invalide(s)')}.${detailsErreurs ? ` ${detailsErreurs}.${complementErreurs}` : ''}`,
+      });
+    } catch (err) {
+      if (err.response) erreur(err);
+      else setMessage({ type: 'err', texte: err.message || t('Impossible de lire ce fichier Excel.') });
+    } finally {
+      setOccupe(false);
+    }
+  }
+
   return (
     <div className="pr pr-catalogue">
       <div className="pr-catalogue-barre">
@@ -535,11 +627,37 @@ export default function PageReferentiel({
             )}
           </div>
 
+          {importerEtudiants && (
+            <>
+              <input
+                ref={fichierExcelRef}
+                type="file"
+                accept=".xlsx,.xls"
+                hidden
+                onChange={importerFichierEtudiants}
+                aria-label={t('Choisir un fichier Excel')}
+              />
+              <button
+                type="button"
+                className="pr-btn pr-importer"
+                onClick={() => fichierExcelRef.current?.click()}
+                disabled={!anneeId || occupe}
+                title={t('Colonnes requises : Matricule, Nom, Niveau, Parcours, Groupe')}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 16V4m0 0L7 9m5-5 5 5" />
+                  <path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" />
+                </svg>
+                {t('Importer Excel')}
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             className="pr-btn pr-ajout"
             onClick={ouvrirAjout}
-            disabled={!anneeId}
+            disabled={!anneeId || occupe}
             title={t(ajouter)}
             aria-label={t(ajouter)}
           >
